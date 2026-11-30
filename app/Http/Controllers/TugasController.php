@@ -86,11 +86,11 @@ class TugasController extends Controller
         $request->validate([
             'qty'      => 'nullable|array',
             'qty.*'    => 'nullable|integer|min:0|max:100000',
-            'foto'     => 'nullable|array|max:10',
-            'foto.*'   => 'image|max:8192',
+            'eviden'   => 'nullable|array',
+            'eviden.*' => 'nullable|image|max:8192',
         ], [
-            'foto.*.image' => 'File foto harus berupa gambar (jpg/png).',
-            'foto.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
+            'eviden.*.image' => 'File evident harus berupa gambar (jpg/png).',
+            'eviden.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
         ]);
 
         foreach ((array) $request->input('qty', []) as $materialId => $jumlah) {
@@ -114,7 +114,7 @@ class TugasController extends Controller
         }
 
         if ($m->fotos()->where('jenis', 'material')->count() < self::MIN_FOTO_PRE) {
-            return back()->withInput()->with('error', 'Upload minimal ' . self::MIN_FOTO_PRE . ' foto bukti material dulu.');
+            return back()->withInput()->with('error', 'Upload minimal ' . self::MIN_FOTO_PRE . ' foto evident pekerjaan dulu.');
         }
 
         $this->catat($m, 'CONTWORK', 'jalan');
@@ -138,11 +138,11 @@ class TugasController extends Controller
         }
 
         $ringkas = $m->pekerjaanMaterials()->with('material')->get();
-        $fotos   = $m->fotos()->where('jenis', 'sesudah')->get();
+        $eviden  = $m->fotos()->where('jenis', 'eviden')->get()->keyBy('slot');
 
         $laporan = \App\Models\LaporanTeknisi::untuk($m, Auth::user());
 
-        return view('tugas.selesai', compact('m', 'ringkas', 'fotos', 'laporan'));
+        return view('tugas.selesai', compact('m', 'ringkas', 'eviden', 'laporan'));
     }
 
     public function simpanSelesai(Request $request, Monitoring $monitoring)
@@ -154,11 +154,11 @@ class TugasController extends Controller
             'laporan'  => 'nullable|array',
             'laporan.*' => 'nullable|string|max:150',
             'laporan.jenis_order' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\LaporanTeknisi::JENIS_ORDER)],
-            'foto'     => 'nullable|array|max:10',
-            'foto.*'   => 'image|max:8192',
+            'eviden'   => 'nullable|array',
+            'eviden.*' => 'nullable|image|max:8192',
         ], [
-            'foto.*.image' => 'File foto harus berupa gambar (jpg/png).',
-            'foto.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
+            'eviden.*.image' => 'File evident harus berupa gambar (jpg/png).',
+            'eviden.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
         ]);
 
         if ($request->has('laporan')) {
@@ -167,19 +167,31 @@ class TugasController extends Controller
             \App\Models\LaporanTeknisi::updateOrCreate(['monitoring_id' => $m->id], $isi);
         }
 
-        foreach ((array) $request->file('foto', []) as $file) {
+        // Evident pekerjaan: satu foto per slot; unggah ulang menggantikan foto lama di slot itu.
+        foreach ((array) $request->file('eviden', []) as $slot => $file) {
+            if (! $file || ! array_key_exists($slot, PekerjaanFoto::SLOT)) {
+                continue;
+            }
+            foreach ($m->fotos()->where('jenis', 'eviden')->where('slot', $slot)->get() as $lama) {
+                Storage::delete($lama->path);
+                $lama->delete();
+            }
             $m->fotos()->create([
                 'user_id' => Auth::id(),
-                'jenis'   => 'sesudah',
+                'jenis'   => 'eviden',
+                'slot'    => $slot,
                 'path'    => $file->store("pekerjaan/{$m->id}"),
             ]);
         }
 
-        if (! $m->fotos()->where('jenis', 'sesudah')->exists()) {
-            return back()->withInput()->with('error', 'Upload foto ODP sesudah dulu.');
+        $m->catatan_teknisi = $request->input('catatan');
+        $m->save(); // foto, laporan, dan catatan tetap tersimpan walau evident belum lengkap
+
+        $kurang = array_diff_key(PekerjaanFoto::SLOT, array_flip($m->fotos()->where('jenis', 'eviden')->pluck('slot')->all()));
+        if (PekerjaanFoto::WAJIB_LENGKAP && $kurang) {
+            return back()->withInput()->with('error', 'Evident pekerjaan belum lengkap, kurang: ' . implode(', ', $kurang) . '.');
         }
 
-        $m->catatan_teknisi = $request->input('catatan');
         $this->catat($m, 'COMPWORK', 'selesai');
 
         return redirect()->route('tugas.index')->with('sukses', "Tugas {$m->wonum} selesai. Kerja bagus!");
