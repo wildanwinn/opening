@@ -231,7 +231,12 @@ class TugasController extends Controller
     /** Tampilkan foto (disimpan privat, jadi lewat route ber-login). */
     public function foto(PekerjaanFoto $foto)
     {
-        Monitoring::untukUser(Auth::user())->findOrFail($foto->monitoring_id);
+        $user = Auth::user();
+        if ($user->isTeknisi()) {
+            Monitoring::untukUser($user)->findOrFail($foto->monitoring_id);
+        } else {
+            abort_unless(Monitoring::findOrFail($foto->monitoring_id)->bisaDivalidasi($user), 403);
+        }
 
         $berkas = $this->penyimpanan->ambil($foto->path);
         abort_if($berkas === null, 404);

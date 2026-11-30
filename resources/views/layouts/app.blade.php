@@ -265,6 +265,11 @@
                             <i class="bi bi-inboxes"></i> <span>Loker</span>
                         </a>
                     </li>
+                    <li>
+                        <a href="{{ route('validasi.index') }}" class="{{ request()->routeIs('validasi.*') ? 'active' : '' }}">
+                            <i class="bi bi-check2-square"></i> <span>Validasi</span>
+                        </a>
+                    </li>
                 @endif
             </ul>
 

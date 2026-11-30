@@ -12,6 +12,7 @@ use App\Http\Controllers\TeknisiController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TugasController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\ValidasiController;
 
 Route::get('/', fn () => redirect()->route('login'));
 
@@ -36,8 +37,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/tugas/{monitoring}/tiba', [TugasController::class, 'tiba'])->name('tugas.tiba');
         Route::get('/tugas/{monitoring}/validasi', [TugasController::class, 'validasi'])->name('tugas.validasi');
         Route::post('/tugas/{monitoring}/foto/{slot}', [TugasController::class, 'unggahFoto'])->name('tugas.foto.unggah');
-        Route::get('/foto/{foto}', [TugasController::class, 'foto'])->name('foto.tampil');
     });
+
+    // Foto evident: teknisi (tugasnya sendiri) serta admin/HD untuk validasi; haknya dicek di controller
+    Route::get('/foto/{foto}', [TugasController::class, 'foto'])->middleware('role:admin,hd,teknisi')->name('foto.tampil');
 
     // Semua role boleh lihat data
     Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
@@ -55,6 +58,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/loker/{monitoring}/ambil', [\App\Http\Controllers\LokerController::class, 'ambil'])->name('loker.ambil');
         Route::post('/monitoring/{monitoring}/assign', [MonitoringController::class, 'assignTeknisi'])
             ->name('monitoring.assign');
+
+        Route::get('/validasi', [ValidasiController::class, 'index'])->name('validasi.index');
+        Route::get('/validasi/{monitoring}', [ValidasiController::class, 'show'])->name('validasi.show');
+        Route::post('/validasi/{monitoring}/setujui', [ValidasiController::class, 'setujui'])->name('validasi.setujui');
+        Route::post('/validasi/{monitoring}/tolak', [ValidasiController::class, 'tolak'])->name('validasi.tolak');
     });
 
     // Khusus admin

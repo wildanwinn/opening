@@ -10,6 +10,7 @@ class Monitoring extends Model
 
     protected $casts = [
         'diambil_pada' => 'datetime',
+        'divalidasi_pada' => 'datetime',
         'datecreated' => 'datetime',
         'tgl_manja'   => 'datetime',
         'statusdate'  => 'datetime',
@@ -103,6 +104,12 @@ class Monitoring extends Model
     public function getTahapAlurAttribute(): ?string
     {
         return $this->tahap === 'jalan' ? 'pre' : $this->tahap;
+    }
+
+    /** Yang boleh memeriksa laporan dan melihat fotonya: admin, atau HD yang mengambil order ini. */
+    public function bisaDivalidasi(User $user): bool
+    {
+        return $user->isAdmin() || ($user->isHd() && (int) $this->diambil_oleh === (int) $user->id);
     }
 
     public function laporan()

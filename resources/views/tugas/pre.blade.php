@@ -5,6 +5,10 @@
 <div class="isi">
 @include('tugas._judul', ['judul' => 'Pre · Pekerjaan', 'kembali' => route('tugas.index')])
 
+@if($m->catatan_validasi)
+    <div class="alert err" role="alert"><b>Dikembalikan saat validasi:</b> {{ $m->catatan_validasi }}</div>
+@endif
+
 <form method="POST" action="{{ route('tugas.pre.simpan', $m) }}" class="form">
     @csrf
     {{-- Tombol pertama = tombol bawaan saat menekan Enter, jadi dibuat "simpan" agar tidak terkirim tanpa sengaja. --}}
