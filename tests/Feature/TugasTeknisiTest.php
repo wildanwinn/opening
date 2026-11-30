@@ -14,6 +14,16 @@ class TugasTeknisiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function evidenLengkap(int $n = 10): array
+    {
+        $out = [];
+        foreach (array_slice(array_keys(\App\Models\PekerjaanFoto::SLOT), 0, $n) as $slot) {
+            $out[$slot] = UploadedFile::fake()->image($slot . '.jpg');
+        }
+
+        return $out;
+    }
+
     public function test_alur_mulai_pre_jalan_selesai(): void
     {
         Storage::fake('local');
@@ -40,9 +50,17 @@ class TugasTeknisiTest extends TestCase
         $this->actingAs($t)->get("/tugas/{$m->id}/lokasi")->assertOk();
         $this->actingAs($t)->get("/tugas/{$m->id}/selesai")->assertOk();
 
+        // tanpa foto, dan evident belum lengkap (3 dari 10) -> ditolak, tapi 3 foto tetap tersimpan
         $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok'])->assertSessionHas('error');
-        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok', 'foto' => [UploadedFile::fake()->image('c.jpg')]])
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok', 'eviden' => $this->evidenLengkap(3)])->assertSessionHas('error');
+        $this->assertSame(3, $m->fotos()->where('jenis', 'eviden')->count());
+        $this->assertSame('jalan', $m->fresh()->tahap);
+
+        // melengkapi 7 sisanya + mengganti foto slot pertama -> selesai, slot pertama tidak dobel
+        $sisa = array_slice($this->evidenLengkap(), 2, null, true) + ['odp_terbuka' => UploadedFile::fake()->image('ganti.jpg')];
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok', 'eviden' => $sisa])
             ->assertRedirect('/tugas');
+        $this->assertSame(10, $m->fotos()->where('jenis', 'eviden')->count());
         $m->refresh();
         $this->assertSame('COMPWORK', $m->status);
         $this->assertSame('selesai', $m->tahap);
@@ -65,7 +83,7 @@ class TugasTeknisiTest extends TestCase
         // teknisi menghapus ODP, mengubah SC, mengisi kolom lain
         $this->actingAs($t)->post("/tugas/{$m->id}/selesai", [
             'laporan' => ['odp' => '', 'sc_wonum' => 'AOi555', 'port' => '3', 'sn_ont_baru' => 'ZTEG123', 'jenis_order' => 'PDA', 'teknisi' => 'Dedi', 'crew_nik' => 'T01'],
-            'foto' => [UploadedFile::fake()->image('c.jpg')],
+            'eviden' => $this->evidenLengkap(),
         ])->assertRedirect('/tugas');
 
         $l = $m->fresh()->laporan;
@@ -74,8 +92,19 @@ class TugasTeknisiTest extends TestCase
         $this->assertSame('3', $l->port);
         $this->assertSame('PDA', $l->jenis_order);
 
-        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['laporan' => ['jenis_order' => 'XYZ'], 'foto' => [UploadedFile::fake()->image('d.jpg')]])
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['laporan' => ['jenis_order' => 'XYZ']])
             ->assertSessionHasErrors('laporan.jenis_order');
+    }
+
+    public function test_evident_menolak_file_bukan_gambar(): void
+    {
+        Storage::fake('local');
+        $t = User::create(['nik' => '2', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
+        $m = Monitoring::create(['wonum' => 'WO8', 'sto' => 'TEG', 'odp_name' => 'ODP-8', 'chief_code' => 'T01', 'tahap' => 'jalan']);
+
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['eviden' => ['qr_odp' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')]])
+            ->assertSessionHasErrors('eviden.qr_odp');
+        $this->assertSame(0, $m->fotos()->count());
     }
 
     public function test_teknisi_tidak_bisa_buka_tugas_orang_lain(): void
