@@ -265,11 +265,6 @@
                             <i class="bi bi-inboxes"></i> <span>Loker</span>
                         </a>
                     </li>
-                    <li>
-                        <a href="{{ route('tugas.index') }}" class="{{ request()->routeIs('tugas.*') ? 'active' : '' }}">
-                            <i class="bi bi-phone"></i> <span>Mode Teknisi</span>
-                        </a>
-                    </li>
                 @endif
             </ul>
 
