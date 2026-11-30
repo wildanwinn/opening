@@ -20,6 +20,20 @@ class Monitoring extends Model
     }
 
     /** Relasi lewat kunci nama: monitorings.odp_name = odps.nama_odp. */
+    /** Kode order tanpa ODP yang tetap boleh dikirim ke teknisi: MOK, dan 1- (versi lama belum punya ODP). */
+    public function bolehTanpaOdp(): bool
+    {
+        $kode = mb_strtolower(trim((string) $this->scorderno));
+
+        return str_starts_with($kode, 'mok') || str_starts_with($kode, '1-');
+    }
+
+    /** Aturan Send: order wajib punya ODP, kecuali MOK dan 1- (lihat bolehTanpaOdp). */
+    public function bisaDikirim(): bool
+    {
+        return filled($this->odp_name) || $this->bolehTanpaOdp();
+    }
+
     public function odp()
     {
         return $this->belongsTo(Odp::class, 'odp_name', 'nama_odp');

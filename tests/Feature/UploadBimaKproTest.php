@@ -121,6 +121,25 @@ class UploadBimaKproTest extends TestCase
         $this->actingAs($t)->post(route('monitoring.assign', $m), ['teknisi_id' => $t->id])->assertForbidden();
     }
 
+    public function test_send_ditolak_tanpa_odp_kecuali_mok_dan_kode_1(): void
+    {
+        $hd = User::create(['nik' => '2', 'nama' => 'HD', 'password' => 'x', 'role' => 'hd']);
+        $t  = User::create(['nik' => '3', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
+
+        $aoi = Monitoring::create(['wonum' => 'W1', 'scorderno' => 'AOi123', 'sto' => 'TEG']);
+        $this->actingAs($hd)->post(route('monitoring.assign', $aoi), ['teknisi_id' => $t->id])->assertSessionHas('error');
+        $this->assertNull($aoi->fresh()->chief_name);
+
+        foreach (['W2' => 'MOk456', 'W3' => '1-68683446374'] as $wo => $sc) {
+            $m = Monitoring::create(['wonum' => $wo, 'scorderno' => $sc, 'sto' => 'TEG']);
+            $this->actingAs($hd)->post(route('monitoring.assign', $m), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
+            $this->assertSame('Dedi', $m->fresh()->chief_name);
+        }
+
+        $ber = Monitoring::create(['wonum' => 'W4', 'scorderno' => 'AOi789', 'odp_name' => 'ODP-X', 'sto' => 'TEG']);
+        $this->actingAs($hd)->post(route('monitoring.assign', $ber), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
+    }
+
     public function test_nama_role_baru(): void
     {
         foreach (['hd', 'tif', 'oc3'] as $i => $role) {
