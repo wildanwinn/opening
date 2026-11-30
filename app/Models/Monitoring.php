@@ -93,6 +93,11 @@ class Monitoring extends Model
     /** Status BIMA yang berarti order sudah selesai/batal: tidak masuk Loker. */
     public const STATUS_TUTUP = ['COMPWORK', 'COMPLETE', 'CANCLWORK', 'INSTCOMP'];
 
+    public function laporan()
+    {
+        return $this->hasOne(LaporanTeknisi::class);
+    }
+
     public function pengambil()
     {
         return $this->belongsTo(User::class, 'diambil_oleh');

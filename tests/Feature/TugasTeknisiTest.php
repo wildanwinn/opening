@@ -51,6 +51,33 @@ class TugasTeknisiTest extends TestCase
         $this->actingAs($t)->get("/foto/{$foto->id}")->assertOk();
     }
 
+    public function test_laporan_terisi_otomatis_bisa_diubah_dan_tersimpan(): void
+    {
+        Storage::fake('local');
+        $t = User::create(['nik' => '2', 'nama' => 'Dedi Irawan', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
+        $m = Monitoring::create(['wonum' => 'WO9', 'scorderno' => 'AOi555', 'sto' => 'TEG', 'odp_name' => 'ODP-09', 'chief_code' => 'T01', 'chief_name' => 'Dedi Irawan', 'tahap' => 'jalan']);
+
+        // terisi otomatis dari order dan teknisi
+        $this->actingAs($t)->get("/tugas/{$m->id}/selesai")->assertOk()
+            ->assertSee('value="AOi555 / WO9"', false)->assertSee('value="ODP-09"', false)
+            ->assertSee('value="Dedi Irawan"', false)->assertSee('value="T01"', false);
+
+        // teknisi menghapus ODP, mengubah SC, mengisi kolom lain
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", [
+            'laporan' => ['odp' => '', 'sc_wonum' => 'AOi555', 'port' => '3', 'sn_ont_baru' => 'ZTEG123', 'jenis_order' => 'PDA', 'teknisi' => 'Dedi', 'crew_nik' => 'T01'],
+            'foto' => [UploadedFile::fake()->image('c.jpg')],
+        ])->assertRedirect('/tugas');
+
+        $l = $m->fresh()->laporan;
+        $this->assertNull($l->odp);
+        $this->assertSame('AOi555', $l->sc_wonum);
+        $this->assertSame('3', $l->port);
+        $this->assertSame('PDA', $l->jenis_order);
+
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['laporan' => ['jenis_order' => 'XYZ'], 'foto' => [UploadedFile::fake()->image('d.jpg')]])
+            ->assertSessionHasErrors('laporan.jenis_order');
+    }
+
     public function test_teknisi_tidak_bisa_buka_tugas_orang_lain(): void
     {
         $t = User::create(['nik' => '2', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
