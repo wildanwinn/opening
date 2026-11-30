@@ -5,8 +5,11 @@ return [
     // "r2" = Cloudflare R2; "local" = disk privat server (hanya untuk laptop/XAMPP).
     'disk' => env('FOTO_DISK', 'local'),
 
-    // Di Vercel disk lokal tidak permanen, jadi unggahan ditolak kalau R2 belum diaktifkan.
-    'wajib_r2' => (bool) env('VERCEL', false),
+    // true = tolak unggahan selama R2 belum diaktifkan.
+    'wajib_r2' => (bool) env('FOTO_WAJIB_R2', false),
+
+    // SEMENTARA (demo): di Vercel hanya /tmp yang bisa ditulis. Foto di sana bisa hilang kapan saja.
+    'dir_sementara' => env('VERCEL') ? '/tmp/foto' : null,
 
     // Batas per foto (KB) di server. Ponsel mengecilkan foto dulu; harus di bawah batas request Vercel (+-4,5 MB).
     'maks_kb' => 4096,

@@ -20,6 +20,7 @@ class PenyimpananFotoTest extends TestCase
             'filesystems.default' => 'local',
             'foto.disk'     => 'r2',
             'foto.wajib_r2' => false,
+            'foto.dir_sementara' => null,
             'foto.r2'       => ['endpoint' => null, 'bucket' => null, 'key' => null, 'secret' => null],
         ]);
     }
@@ -36,7 +37,20 @@ class PenyimpananFotoTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_di_vercel_tanpa_r2_unggahan_ditolak(): void
+    public function test_folder_sementara_dipakai_bila_diatur(): void
+    {
+        $dir = sys_get_temp_dir() . '/foto-uji-' . uniqid();
+        config(['foto.disk' => 'local', 'foto.dir_sementara' => $dir]);
+        $foto = new PenyimpananFoto();
+
+        $foto->simpan('pekerjaan/1/a.jpg', 'isi', 'image/jpeg');
+        $this->assertFileExists($dir . '/pekerjaan/1/a.jpg');
+        $this->assertSame('isi', $foto->ambil('pekerjaan/1/a.jpg')['isi']);
+        $foto->hapus('pekerjaan/1/a.jpg');
+        $this->assertNull($foto->ambil('pekerjaan/1/a.jpg'));
+    }
+
+    public function test_wajib_r2_tanpa_r2_unggahan_ditolak(): void
     {
         config(['foto.wajib_r2' => true]);
 

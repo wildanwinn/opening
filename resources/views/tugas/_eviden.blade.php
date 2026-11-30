@@ -54,9 +54,11 @@
     }
 
     function unggah(baris, file) {
+        var pratinjau;
         var status = baris.querySelector('.status');
         status.textContent = 'Mengunggah…'; baris.classList.remove('gagal');
         return kecilkan(file).then(function (blob) {
+            pratinjau = blob;
             var data = new FormData();
             data.append('foto', blob, baris.dataset.slot + '.jpg');
             return fetch(baris.dataset.url, {
@@ -70,7 +72,7 @@
             });
         }).then(function (j) {
             var img = baris.querySelector('img');
-            img.src = j.url; img.hidden = false;
+            img.src = URL.createObjectURL(pratinjau); img.hidden = false;
             baris.querySelector('.tombol').textContent = 'Ganti';
             status.textContent = 'Sudah diunggah';
             document.getElementById('evJumlah').textContent = j.jumlah;

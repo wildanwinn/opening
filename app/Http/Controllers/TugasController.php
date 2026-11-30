@@ -239,6 +239,13 @@ class TugasController extends Controller
         }
 
         $berkas = $this->penyimpanan->ambil($foto->path);
+        if ($berkas === null && config('foto.dir_sementara')) {
+            // Penyimpanan sementara: tampilkan keterangan, bukan gambar rusak.
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#eee"/>'
+                . '<text x="200" y="155" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#666">Foto sementara tidak tersedia</text></svg>';
+
+            return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'no-store']);
+        }
         abort_if($berkas === null, 404);
 
         return response($berkas['isi'], 200, [

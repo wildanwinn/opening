@@ -31,7 +31,7 @@ class PenyimpananFoto
             throw new RuntimeException('Penyimpanan foto belum dikonfigurasi: set FOTO_DISK=r2 dan variabel R2_*.');
         }
 
-        if (! Storage::put($path, $isi)) {
+        if (! $this->disk()->put($path, $isi)) {
             throw new RuntimeException('Foto gagal ditulis ke disk.');
         }
     }
@@ -50,11 +50,12 @@ class PenyimpananFoto
             // 404: bisa jadi foto lama yang masih ada di disk lokal.
         }
 
-        if (! Storage::exists($path)) {
+        $disk = $this->disk();
+        if (! $disk->exists($path)) {
             return null;
         }
 
-        return ['isi' => Storage::get($path), 'mime' => Storage::mimeType($path) ?: 'image/jpeg'];
+        return ['isi' => $disk->get($path), 'mime' => $disk->mimeType($path) ?: 'image/jpeg'];
     }
 
     /** Hapus foto lama. Kegagalan hanya dicatat: berkas sisa tidak boleh membatalkan unggahan baru. */
@@ -64,12 +65,21 @@ class PenyimpananFoto
             if ($this->pakaiR2()) {
                 $this->kirim('DELETE', $path);
             }
-            if (Storage::exists($path)) {
-                Storage::delete($path);
+            $disk = $this->disk();
+            if ($disk->exists($path)) {
+                $disk->delete($path);
             }
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /** Disk lokal: folder sementara bila diatur (Vercel), selain itu disk bawaan Laravel. */
+    private function disk()
+    {
+        $dir = config('foto.dir_sementara');
+
+        return $dir ? Storage::build(['driver' => 'local', 'root' => $dir]) : Storage::disk();
     }
 
     private function pakaiR2(): bool

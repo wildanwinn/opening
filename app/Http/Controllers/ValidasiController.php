@@ -6,6 +6,7 @@ use App\Models\LaporanTeknisi;
 use App\Models\Monitoring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Validasi laporan teknisi. HD memeriksa order yang diambilnya sendiri dari Loker; admin boleh semua.
@@ -62,6 +63,10 @@ class ValidasiController extends Controller
     private function putuskan(Monitoring $monitoring, array $perubahan, string $pesan)
     {
         $this->pastikanBerhak($monitoring);
+
+        if (! Schema::hasColumn('monitorings', 'divalidasi_oleh')) {
+            return back()->with('error', 'Keputusan belum bisa disimpan: migrasi database untuk Validasi belum dijalankan.');
+        }
 
         $berhasil = Monitoring::whereKey($monitoring->getKey())->where('tahap', 'validasi')->update($perubahan + [
             'statusdate' => now(), 'divalidasi_oleh' => Auth::id(), 'divalidasi_pada' => now(),
