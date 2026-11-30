@@ -261,6 +261,11 @@
                 </li>
                 @if(in_array(auth()->user()->role, ['admin', 'hd'], true))
                     <li>
+                        <a href="{{ route('loker.index') }}" class="{{ request()->routeIs('loker.*') ? 'active' : '' }}">
+                            <i class="bi bi-inboxes"></i> <span>Loker</span>
+                        </a>
+                    </li>
+                    <li>
                         <a href="{{ route('tugas.index') }}" class="{{ request()->routeIs('tugas.*') ? 'active' : '' }}">
                             <i class="bi bi-phone"></i> <span>Mode Teknisi</span>
                         </a>

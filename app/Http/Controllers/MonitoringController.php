@@ -249,6 +249,10 @@ class MonitoringController extends Controller
             return back()->with('error', "Order {$monitoring->wonum} sudah dikerjakan teknisi, tidak bisa dikirim ulang.");
         }
 
+        if (Auth::user()->isHd() && (int) $monitoring->diambil_oleh !== (int) Auth::id()) {
+            return back()->with('error', "Order {$monitoring->wonum} harus diambil dulu dari Loker sebelum dikirim ke teknisi.");
+        }
+
         if (! $monitoring->bisaDikirim()) {
             return back()->with('error', "Order {$monitoring->wonum} belum punya ODP, tidak bisa dikirim ke teknisi. (Hanya MOK dan kode 1- yang boleh tanpa ODP.)");
         }

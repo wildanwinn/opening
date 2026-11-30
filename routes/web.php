@@ -48,8 +48,10 @@ Route::middleware('auth')->group(function () {
             ->name('monitoring.update');
     });
 
-    // Admin & HD bisa mengirim tugas ke teknisi (tombol Send)
+    // Admin & HD bisa mengirim tugas ke teknisi (tombol Send) dan memakai Loker Helpdesk
     Route::middleware('role:admin,hd')->group(function () {
+        Route::get('/loker', [\App\Http\Controllers\LokerController::class, 'index'])->name('loker.index');
+        Route::post('/loker/{monitoring}/ambil', [\App\Http\Controllers\LokerController::class, 'ambil'])->name('loker.ambil');
         Route::post('/monitoring/{monitoring}/assign', [MonitoringController::class, 'assignTeknisi'])
             ->name('monitoring.assign');
     });

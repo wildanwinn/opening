@@ -108,7 +108,7 @@ class UploadBimaKproTest extends TestCase
     {
         $hd = User::create(['nik' => '2', 'nama' => 'HD', 'password' => 'x', 'role' => 'hd']);
         $t  = User::create(['nik' => '3', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
-        $m  = Monitoring::create(['wonum' => 'WO5', 'sto' => 'TEG', 'odp_name' => 'ODP-1']);
+        $m  = Monitoring::create(['wonum' => 'WO5', 'sto' => 'TEG', 'odp_name' => 'ODP-1', 'diambil_oleh' => $hd->id]);
 
         $this->actingAs($hd)->get(route('monitoring.index'))->assertOk()->assertSee('Send');
         $this->actingAs($hd)->post(route('monitoring.assign', $m), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
@@ -126,17 +126,17 @@ class UploadBimaKproTest extends TestCase
         $hd = User::create(['nik' => '2', 'nama' => 'HD', 'password' => 'x', 'role' => 'hd']);
         $t  = User::create(['nik' => '3', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
 
-        $aoi = Monitoring::create(['wonum' => 'W1', 'scorderno' => 'AOi123', 'sto' => 'TEG']);
+        $aoi = Monitoring::create(['wonum' => 'W1', 'scorderno' => 'AOi123', 'sto' => 'TEG', 'diambil_oleh' => $hd->id]);
         $this->actingAs($hd)->post(route('monitoring.assign', $aoi), ['teknisi_id' => $t->id])->assertSessionHas('error');
         $this->assertNull($aoi->fresh()->chief_name);
 
         foreach (['W2' => 'MOk456', 'W3' => '1-68683446374'] as $wo => $sc) {
-            $m = Monitoring::create(['wonum' => $wo, 'scorderno' => $sc, 'sto' => 'TEG']);
+            $m = Monitoring::create(['wonum' => $wo, 'scorderno' => $sc, 'sto' => 'TEG', 'diambil_oleh' => $hd->id]);
             $this->actingAs($hd)->post(route('monitoring.assign', $m), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
             $this->assertSame('Dedi', $m->fresh()->chief_name);
         }
 
-        $ber = Monitoring::create(['wonum' => 'W4', 'scorderno' => 'AOi789', 'odp_name' => 'ODP-X', 'sto' => 'TEG']);
+        $ber = Monitoring::create(['wonum' => 'W4', 'scorderno' => 'AOi789', 'odp_name' => 'ODP-X', 'sto' => 'TEG', 'diambil_oleh' => $hd->id]);
         $this->actingAs($hd)->post(route('monitoring.assign', $ber), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
     }
 
