@@ -9,6 +9,7 @@ class Monitoring extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'diambil_pada' => 'datetime',
         'datecreated' => 'datetime',
         'tgl_manja'   => 'datetime',
         'statusdate'  => 'datetime',
@@ -89,8 +90,34 @@ class Monitoring extends Model
      * - Teknisi tanpa STO: hanya order yang di-assign ke dia sendiri
      *   (sebelumnya teknisi tanpa STO bisa melihat semua data).
      */
+    /** Status BIMA yang berarti order sudah selesai/batal: tidak masuk Loker. */
+    public const STATUS_TUTUP = ['COMPWORK', 'COMPLETE', 'CANCLWORK', 'INSTCOMP'];
+
+    public function laporan()
+    {
+        return $this->hasOne(LaporanTeknisi::class);
+    }
+
+    public function pengambil()
+    {
+        return $this->belongsTo(User::class, 'diambil_oleh');
+    }
+
+    /** Order yang masih berjalan (status BIMA; kalau belum ada di BIMA pakai statusnya sendiri). */
+    public function scopeAktif($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereHas('bima', fn ($b) => $b->where(fn ($x) => $x->whereNull('status')->orWhereNotIn('status', self::STATUS_TUTUP)))
+              ->orWhere(fn ($x) => $x->whereDoesntHave('bima')->where(fn ($y) => $y->whereNull('status')->orWhereNotIn('status', self::STATUS_TUTUP)));
+        });
+    }
+
     public function scopeUntukUser($query, $user)
     {
+        if ($user->role === 'tsel') {
+            return $query->whereNull('diambil_oleh'); // order yang sudah diambil HD tidak terlihat oleh TSEL
+        }
+
         if (! $user->isTeknisi()) {
             return $query;
         }

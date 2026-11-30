@@ -140,7 +140,9 @@ class TugasController extends Controller
         $ringkas = $m->pekerjaanMaterials()->with('material')->get();
         $fotos   = $m->fotos()->where('jenis', 'sesudah')->get();
 
-        return view('tugas.selesai', compact('m', 'ringkas', 'fotos'));
+        $laporan = \App\Models\LaporanTeknisi::untuk($m, Auth::user());
+
+        return view('tugas.selesai', compact('m', 'ringkas', 'fotos', 'laporan'));
     }
 
     public function simpanSelesai(Request $request, Monitoring $monitoring)
@@ -149,12 +151,21 @@ class TugasController extends Controller
 
         $request->validate([
             'catatan'  => 'nullable|string|max:1000',
+            'laporan'  => 'nullable|array',
+            'laporan.*' => 'nullable|string|max:150',
+            'laporan.jenis_order' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\LaporanTeknisi::JENIS_ORDER)],
             'foto'     => 'nullable|array|max:10',
             'foto.*'   => 'image|max:8192',
         ], [
             'foto.*.image' => 'File foto harus berupa gambar (jpg/png).',
             'foto.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
         ]);
+
+        if ($request->has('laporan')) {
+            $isi = array_intersect_key((array) $request->input('laporan'), \App\Models\LaporanTeknisi::KOLOM);
+            $isi = array_map(fn ($v) => filled($v) ? trim($v) : null, $isi);
+            \App\Models\LaporanTeknisi::updateOrCreate(['monitoring_id' => $m->id], $isi);
+        }
 
         foreach ((array) $request->file('foto', []) as $file) {
             $m->fotos()->create([
