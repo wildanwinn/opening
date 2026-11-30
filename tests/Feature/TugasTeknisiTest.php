@@ -7,6 +7,7 @@ use App\Models\Monitoring;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -22,6 +23,14 @@ class TugasTeknisiTest extends TestCase
         }
 
         return $out;
+    }
+
+    /** Unggah evident satu per satu, seperti yang dilakukan ponsel. */
+    private function unggah(User $t, Monitoring $m, array $files): void
+    {
+        foreach ($files as $slot => $file) {
+            $this->actingAs($t)->post("/tugas/{$m->id}/foto/{$slot}", ['foto' => $file], ['Accept' => 'application/json'])->assertOk();
+        }
     }
 
     public function test_alur_mulai_pre_jalan_selesai(): void
@@ -50,16 +59,18 @@ class TugasTeknisiTest extends TestCase
         $this->actingAs($t)->get("/tugas/{$m->id}/lokasi")->assertOk();
         $this->actingAs($t)->get("/tugas/{$m->id}/selesai")->assertOk();
 
-        // tanpa foto, dan evident belum lengkap (3 dari 10) -> ditolak, tapi 3 foto tetap tersimpan
+        // evident belum lengkap (3 dari 10) -> ditolak, tapi 3 foto tetap tersimpan
         $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok'])->assertSessionHas('error');
-        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok', 'eviden' => $this->evidenLengkap(3)])->assertSessionHas('error');
+        $this->unggah($t, $m, $this->evidenLengkap(3));
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok'])->assertSessionHas('error');
         $this->assertSame(3, $m->fotos()->where('jenis', 'eviden')->count());
         $this->assertSame('jalan', $m->fresh()->tahap);
 
         // melengkapi 7 sisanya + mengganti foto slot pertama -> selesai, slot pertama tidak dobel
-        $sisa = array_slice($this->evidenLengkap(), 2, null, true) + ['odp_terbuka' => UploadedFile::fake()->image('ganti.jpg')];
-        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok', 'eviden' => $sisa])
-            ->assertRedirect('/tugas');
+        $lama = $m->fotos()->where('slot', 'odp_terbuka')->value('path');
+        $this->unggah($t, $m, array_slice($this->evidenLengkap(), 3, null, true) + ['odp_terbuka' => UploadedFile::fake()->image('ganti.jpg')]);
+        Storage::disk('local')->assertMissing($lama);
+        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['catatan' => 'ok'])->assertRedirect('/tugas');
         $this->assertSame(10, $m->fotos()->where('jenis', 'eviden')->count());
         $m->refresh();
         $this->assertSame('COMPWORK', $m->status);
@@ -81,9 +92,9 @@ class TugasTeknisiTest extends TestCase
             ->assertSee('value="Dedi Irawan"', false)->assertSee('value="T01"', false);
 
         // teknisi menghapus ODP, mengubah SC, mengisi kolom lain
+        $this->unggah($t, $m, $this->evidenLengkap());
         $this->actingAs($t)->post("/tugas/{$m->id}/selesai", [
             'laporan' => ['odp' => '', 'sc_wonum' => 'AOi555', 'port' => '3', 'sn_ont_baru' => 'ZTEG123', 'jenis_order' => 'PDA', 'teknisi' => 'Dedi', 'crew_nik' => 'T01'],
-            'eviden' => $this->evidenLengkap(),
         ])->assertRedirect('/tugas');
 
         $l = $m->fresh()->laporan;
@@ -102,9 +113,41 @@ class TugasTeknisiTest extends TestCase
         $t = User::create(['nik' => '2', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
         $m = Monitoring::create(['wonum' => 'WO8', 'sto' => 'TEG', 'odp_name' => 'ODP-8', 'chief_code' => 'T01', 'tahap' => 'jalan']);
 
-        $this->actingAs($t)->post("/tugas/{$m->id}/selesai", ['eviden' => ['qr_odp' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')]])
-            ->assertSessionHasErrors('eviden.qr_odp');
+        $pdf = UploadedFile::fake()->create('x.pdf', 10, 'application/pdf');
+        $this->actingAs($t)->post("/tugas/{$m->id}/foto/qr_odp", ['foto' => $pdf], ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('foto');
         $this->assertSame(0, $m->fotos()->count());
+    }
+
+    public function test_unggah_foto_menolak_slot_asing_dan_tahap_yang_salah(): void
+    {
+        Storage::fake('local');
+        $t = User::create(['nik' => '2', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
+        $m = Monitoring::create(['wonum' => 'WO7', 'sto' => 'TEG', 'chief_code' => 'T01', 'tahap' => 'jalan']);
+        $foto = fn () => ['foto' => UploadedFile::fake()->image('a.jpg')];
+
+        $this->actingAs($t)->post("/tugas/{$m->id}/foto/bukan_slot", $foto(), ['Accept' => 'application/json'])->assertNotFound();
+
+        $m->update(['tahap' => 'selesai']);
+        $this->actingAs($t)->post("/tugas/{$m->id}/foto/qr_odp", $foto(), ['Accept' => 'application/json'])->assertStatus(409);
+        $this->assertSame(0, $m->fotos()->count());
+    }
+
+    public function test_foto_dikirim_ke_r2_dan_gagal_r2_tidak_mencatat_foto(): void
+    {
+        config(['foto.disk' => 'r2', 'foto.r2' => ['endpoint' => 'https://akun.r2.test', 'bucket' => 'eviden', 'key' => 'k', 'secret' => 's']]);
+        Http::fake(['akun.r2.test/*' => Http::sequence()->push('', 200)->push('', 500)]);
+        $t = User::create(['nik' => '2', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
+        $m = Monitoring::create(['wonum' => 'WO6', 'sto' => 'TEG', 'chief_code' => 'T01', 'tahap' => 'jalan']);
+
+        $this->unggah($t, $m, ['qr_odp' => UploadedFile::fake()->image('a.jpg')]);
+        Http::assertSent(fn ($r) => $r->method() === 'PUT'
+            && str_starts_with($r->url(), "https://akun.r2.test/eviden/pekerjaan/{$m->id}/qr_odp-")
+            && str_starts_with($r->header('Authorization')[0], 'AWS4-HMAC-SHA256'));
+
+        $this->actingAs($t)->post("/tugas/{$m->id}/foto/otp", ['foto' => UploadedFile::fake()->image('b.jpg')], ['Accept' => 'application/json'])
+            ->assertStatus(503);
+        $this->assertSame(1, $m->fotos()->count());
     }
 
     public function test_teknisi_tidak_bisa_buka_tugas_orang_lain(): void

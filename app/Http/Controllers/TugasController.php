@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Material;
 use App\Models\Monitoring;
 use App\Models\PekerjaanFoto;
+use App\Services\Foto\PenyimpananFoto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Tampilan mobile teknisi. Alur: Mulai -> Pre (material + foto) -> Jalan -> Selesai.
@@ -17,6 +18,10 @@ class TugasController extends Controller
 {
     /** Minimal foto bukti material pada tahap Pre. */
     public const MIN_FOTO_PRE = 2;
+
+    public function __construct(private PenyimpananFoto $penyimpanan)
+    {
+    }
 
     private function ambil(int|string $id): Monitoring
     {
@@ -106,11 +111,15 @@ class TugasController extends Controller
         }
 
         foreach ((array) $request->file('foto', []) as $file) {
-            $m->fotos()->create([
-                'user_id' => Auth::id(),
-                'jenis'   => 'material',
-                'path'    => $file->store("pekerjaan/{$m->id}"),
-            ]);
+            $path = "pekerjaan/{$m->id}/material-" . Str::random(20) . '.' . ($file->extension() ?: 'jpg');
+            try {
+                $this->penyimpanan->simpan($path, $file->get(), $file->getMimeType());
+            } catch (\RuntimeException $e) {
+                report($e);
+
+                return back()->withInput()->with('error', 'Foto gagal disimpan. Coba lagi atau hubungi admin.');
+            }
+            $m->fotos()->create(['user_id' => Auth::id(), 'jenis' => 'material', 'path' => $path]);
         }
 
         if ($m->fotos()->where('jenis', 'material')->count() < self::MIN_FOTO_PRE) {
@@ -154,11 +163,6 @@ class TugasController extends Controller
             'laporan'  => 'nullable|array',
             'laporan.*' => 'nullable|string|max:150',
             'laporan.jenis_order' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\LaporanTeknisi::JENIS_ORDER)],
-            'eviden'   => 'nullable|array',
-            'eviden.*' => 'nullable|image|max:8192',
-        ], [
-            'eviden.*.image' => 'File evident harus berupa gambar (jpg/png).',
-            'eviden.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
         ]);
 
         if ($request->has('laporan')) {
@@ -167,25 +171,8 @@ class TugasController extends Controller
             \App\Models\LaporanTeknisi::updateOrCreate(['monitoring_id' => $m->id], $isi);
         }
 
-        // Evident pekerjaan: satu foto per slot; unggah ulang menggantikan foto lama di slot itu.
-        foreach ((array) $request->file('eviden', []) as $slot => $file) {
-            if (! $file || ! array_key_exists($slot, PekerjaanFoto::SLOT)) {
-                continue;
-            }
-            foreach ($m->fotos()->where('jenis', 'eviden')->where('slot', $slot)->get() as $lama) {
-                Storage::delete($lama->path);
-                $lama->delete();
-            }
-            $m->fotos()->create([
-                'user_id' => Auth::id(),
-                'jenis'   => 'eviden',
-                'slot'    => $slot,
-                'path'    => $file->store("pekerjaan/{$m->id}"),
-            ]);
-        }
-
         $m->catatan_teknisi = $request->input('catatan');
-        $m->save(); // foto, laporan, dan catatan tetap tersimpan walau evident belum lengkap
+        $m->save(); // laporan dan catatan tetap tersimpan walau evident belum lengkap
 
         $kurang = array_diff_key(PekerjaanFoto::SLOT, array_flip($m->fotos()->where('jenis', 'eviden')->pluck('slot')->all()));
         if (PekerjaanFoto::WAJIB_LENGKAP && $kurang) {
@@ -197,13 +184,61 @@ class TugasController extends Controller
         return redirect()->route('tugas.index')->with('sukses', "Tugas {$m->wonum} selesai. Kerja bagus!");
     }
 
+    /** Unggah satu foto evident ke satu slot. Satu request = satu foto; unggah ulang menggantikan yang lama. */
+    public function unggahFoto(Request $request, Monitoring $monitoring, string $slot)
+    {
+        $m = $this->ambil($monitoring->id);
+        abort_unless(array_key_exists($slot, PekerjaanFoto::SLOT), 404);
+
+        if ($m->tahap !== 'jalan') {
+            return response()->json(['message' => 'Foto tidak bisa diubah pada tahap ini.'], 409);
+        }
+
+        $request->validate([
+            'foto' => 'required|image|mimes:jpg,jpeg,png,webp|max:' . config('foto.maks_kb'),
+        ], [
+            'foto.required' => 'Foto belum terkirim.',
+            'foto.image'    => 'File evident harus berupa gambar (jpg/png).',
+            'foto.mimes'    => 'File evident harus berupa gambar (jpg/png).',
+            'foto.max'      => 'Ukuran foto terlalu besar.',
+        ]);
+
+        $file = $request->file('foto');
+        $path = "pekerjaan/{$m->id}/{$slot}-" . Str::random(20) . '.' . ($file->extension() ?: 'jpg');
+
+        try {
+            $this->penyimpanan->simpan($path, $file->get(), $file->getMimeType());
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return response()->json(['message' => 'Foto gagal disimpan. Coba lagi atau hubungi admin.'], 503);
+        }
+
+        // Simpan yang baru dulu, baru buang yang lama: kalau gagal di tengah, foto lama tetap ada.
+        $lama = $m->fotos()->where('jenis', 'eviden')->where('slot', $slot)->get();
+        $foto = $m->fotos()->create(['user_id' => Auth::id(), 'jenis' => 'eviden', 'slot' => $slot, 'path' => $path]);
+        foreach ($lama as $f) {
+            $f->delete();
+            $this->penyimpanan->hapus($f->path);
+        }
+
+        return response()->json([
+            'url'    => route('foto.tampil', $foto),
+            'jumlah' => $m->fotos()->where('jenis', 'eviden')->distinct()->count('slot'),
+        ]);
+    }
+
     /** Tampilkan foto (disimpan privat, jadi lewat route ber-login). */
     public function foto(PekerjaanFoto $foto)
     {
         Monitoring::untukUser(Auth::user())->findOrFail($foto->monitoring_id);
 
-        abort_unless(Storage::exists($foto->path), 404);
+        $berkas = $this->penyimpanan->ambil($foto->path);
+        abort_if($berkas === null, 404);
 
-        return Storage::response($foto->path);
+        return response($berkas['isi'], 200, [
+            'Content-Type'  => $berkas['mime'],
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 }
