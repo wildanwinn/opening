@@ -122,7 +122,9 @@ class TugasTeknisiTest extends TestCase
         $this->assertSame('3', $l->port);
         $this->assertSame('PDA', $l->jenis_order);
 
-        $m->update(['tahap' => 'pre']);
+        // refresh dulu: $m di memori masih 'pre', sehingga update() tanpa refresh tidak menulis apa pun.
+        $m->refresh()->update(['tahap' => 'pre']);
+        $this->assertSame('pre', $m->fresh()->tahap);
         $this->actingAs($t)->post("/tugas/{$m->id}/pre", ['laporan' => ['jenis_order' => 'XYZ']])
             ->assertSessionHasErrors('laporan.jenis_order');
     }

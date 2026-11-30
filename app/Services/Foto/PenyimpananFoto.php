@@ -11,6 +11,7 @@ use RuntimeException;
  * Tempat menyimpan foto evident. Dipilih lewat FOTO_DISK:
  * - "r2"    : Cloudflare R2 (wajib di Vercel, karena disk server tidak permanen).
  * - "local" : disk privat Laravel (untuk laptop/XAMPP dan test).
+ * Di lokal/test, "r2" yang variabelnya belum lengkap sementara memakai disk lokal. Di server tetap ditolak.
  */
 class PenyimpananFoto
 {
@@ -73,18 +74,35 @@ class PenyimpananFoto
 
     private function pakaiR2(): bool
     {
-        return config('foto.disk') === 'r2';
+        if (config('foto.disk') !== 'r2') {
+            return false;
+        }
+
+        $bolehFallback = ! config('foto.wajib_r2') && app()->environment('local', 'testing');
+
+        // Tanpa fallback, kirim() yang menolak dengan menyebut variabel yang kosong.
+        return ! $bolehFallback || $this->variabelKosong() === null;
+    }
+
+    /** Nama variabel R2 pertama yang belum diisi; null = lengkap. */
+    private function variabelKosong(): ?string
+    {
+        $wajib = ['endpoint' => 'R2_ENDPOINT', 'bucket' => 'R2_BUCKET', 'key' => 'R2_ACCESS_KEY_ID', 'secret' => 'R2_SECRET_ACCESS_KEY'];
+        foreach ($wajib as $nama => $variabel) {
+            if (blank(config("foto.r2.{$nama}"))) {
+                return $variabel;
+            }
+        }
+
+        return null;
     }
 
     private function kirim(string $method, string $path, array $headers = [], string $isi = '')
     {
-        $r2 = config('foto.r2');
-        $wajib = ['endpoint' => 'R2_ENDPOINT', 'bucket' => 'R2_BUCKET', 'key' => 'R2_ACCESS_KEY_ID', 'secret' => 'R2_SECRET_ACCESS_KEY'];
-        foreach ($wajib as $nama => $variabel) {
-            if (blank($r2[$nama] ?? null)) {
-                throw new RuntimeException("Variabel {$variabel} belum diisi.");
-            }
+        if ($kosong = $this->variabelKosong()) {
+            throw new RuntimeException("Variabel {$kosong} belum diisi.");
         }
+        $r2 = config('foto.r2');
 
         $url = rtrim($r2['endpoint'], '/') . '/' . $r2['bucket'] . '/'
             . implode('/', array_map('rawurlencode', explode('/', $path)));
