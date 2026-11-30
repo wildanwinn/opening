@@ -27,7 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard-harian/data', [DashboardHarianController::class, 'data'])->name('dashboard.harian.data');
 
     // Tampilan mobile teknisi: Mulai -> Pre (material) -> Jalan -> Selesai
-    Route::middleware('role:admin,hd,teknisi')->group(function () {
+    Route::middleware('role:teknisi')->group(function () {
         Route::get('/tugas', [TugasController::class, 'index'])->name('tugas.index');
         Route::post('/tugas/{monitoring}/mulai', [TugasController::class, 'mulai'])->name('tugas.mulai');
         Route::get('/tugas/{monitoring}/pre', [TugasController::class, 'pre'])->name('tugas.pre');
