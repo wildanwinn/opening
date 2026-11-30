@@ -12,6 +12,7 @@ use App\Http\Controllers\TeknisiController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TugasController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\ValidasiController;
 
 Route::get('/', fn () => redirect()->route('login'));
 
@@ -26,17 +27,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard-harian', [DashboardHarianController::class, 'index'])->name('dashboard.harian');
     Route::get('/dashboard-harian/data', [DashboardHarianController::class, 'data'])->name('dashboard.harian.data');
 
-    // Tampilan mobile teknisi: Mulai -> Pre (material) -> Jalan -> Selesai
+    // Tampilan mobile teknisi: Mulai -> Lokasi -> Pre -> Validasi -> Selesai
     Route::middleware('role:teknisi')->group(function () {
         Route::get('/tugas', [TugasController::class, 'index'])->name('tugas.index');
         Route::post('/tugas/{monitoring}/mulai', [TugasController::class, 'mulai'])->name('tugas.mulai');
         Route::get('/tugas/{monitoring}/pre', [TugasController::class, 'pre'])->name('tugas.pre');
         Route::post('/tugas/{monitoring}/pre', [TugasController::class, 'simpanPre'])->name('tugas.pre.simpan');
         Route::get('/tugas/{monitoring}/lokasi', [TugasController::class, 'lokasi'])->name('tugas.lokasi');
-        Route::get('/tugas/{monitoring}/selesai', [TugasController::class, 'selesai'])->name('tugas.selesai');
-        Route::post('/tugas/{monitoring}/selesai', [TugasController::class, 'simpanSelesai'])->name('tugas.selesai.simpan');
-        Route::get('/foto/{foto}', [TugasController::class, 'foto'])->name('foto.tampil');
+        Route::post('/tugas/{monitoring}/tiba', [TugasController::class, 'tiba'])->name('tugas.tiba');
+        Route::get('/tugas/{monitoring}/validasi', [TugasController::class, 'validasi'])->name('tugas.validasi');
+        Route::post('/tugas/{monitoring}/foto/{slot}', [TugasController::class, 'unggahFoto'])->name('tugas.foto.unggah');
     });
+
+    // Foto evident: teknisi (tugasnya sendiri) serta admin/HD untuk validasi; haknya dicek di controller
+    Route::get('/foto/{foto}', [TugasController::class, 'foto'])->middleware('role:admin,hd,teknisi')->name('foto.tampil');
 
     // Semua role boleh lihat data
     Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
@@ -54,6 +58,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/loker/{monitoring}/ambil', [\App\Http\Controllers\LokerController::class, 'ambil'])->name('loker.ambil');
         Route::post('/monitoring/{monitoring}/assign', [MonitoringController::class, 'assignTeknisi'])
             ->name('monitoring.assign');
+
+        Route::get('/validasi', [ValidasiController::class, 'index'])->name('validasi.index');
+        Route::get('/validasi/{monitoring}', [ValidasiController::class, 'show'])->name('validasi.show');
+        Route::post('/validasi/{monitoring}/setujui', [ValidasiController::class, 'setujui'])->name('validasi.setujui');
+        Route::post('/validasi/{monitoring}/tolak', [ValidasiController::class, 'tolak'])->name('validasi.tolak');
     });
 
     // Khusus admin

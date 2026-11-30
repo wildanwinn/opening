@@ -10,6 +10,7 @@ class Monitoring extends Model
 
     protected $casts = [
         'diambil_pada' => 'datetime',
+        'divalidasi_pada' => 'datetime',
         'datecreated' => 'datetime',
         'tgl_manja'   => 'datetime',
         'statusdate'  => 'datetime',
@@ -92,6 +93,24 @@ class Monitoring extends Model
      */
     /** Status BIMA yang berarti order sudah selesai/batal: tidak masuk Loker. */
     public const STATUS_TUTUP = ['COMPWORK', 'COMPLETE', 'CANCLWORK', 'INSTCOMP'];
+
+    /** Langkah alur teknisi, urut: tahap => label. Tahap kosong = belum mulai. */
+    public const ALUR = ['mulai' => 'Mulai', 'lokasi' => 'Lokasi', 'pre' => 'Pre', 'validasi' => 'Validasi', 'selesai' => 'Selesai'];
+
+    /** Tahap yang sedang berjalan (sudah dimulai, belum selesai). 'jalan' = data alur lama. */
+    public const TAHAP_BERJALAN = ['lokasi', 'pre', 'jalan', 'validasi'];
+
+    /** Tahap menurut alur sekarang: 'jalan' dari alur lama diperlakukan sebagai 'pre'. */
+    public function getTahapAlurAttribute(): ?string
+    {
+        return $this->tahap === 'jalan' ? 'pre' : $this->tahap;
+    }
+
+    /** Yang boleh memeriksa laporan dan melihat fotonya: admin, atau HD yang mengambil order ini. */
+    public function bisaDivalidasi(User $user): bool
+    {
+        return $user->isAdmin() || ($user->isHd() && (int) $this->diambil_oleh === (int) $user->id);
+    }
 
     public function laporan()
     {

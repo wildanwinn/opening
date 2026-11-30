@@ -1,12 +1,19 @@
 @extends('layouts.mobile')
-@section('judul', 'Pre · Upload Material')
+@section('judul', 'Pre · Pekerjaan')
 
 @section('konten')
 <div class="isi">
-@include('tugas._judul', ['judul' => 'Pre · Upload Material'])
+@include('tugas._judul', ['judul' => 'Pre · Pekerjaan', 'kembali' => route('tugas.index')])
 
-<form method="POST" action="{{ route('tugas.pre.simpan', $m) }}" enctype="multipart/form-data" class="form">
+@if($m->catatan_validasi)
+    <div class="alert err" role="alert"><b>Dikembalikan saat validasi:</b> {{ $m->catatan_validasi }}</div>
+@endif
+
+<form method="POST" action="{{ route('tugas.pre.simpan', $m) }}" class="form">
     @csrf
+    {{-- Tombol pertama = tombol bawaan saat menekan Enter, jadi dibuat "simpan" agar tidak terkirim tanpa sengaja. --}}
+    <button type="submit" name="aksi" value="simpan" class="sr" tabindex="-1" aria-hidden="true">Simpan</button>
+
     <div class="kartu muncul" style="--i:0">
         <div class="baris-judul"><h3>Material dibawa</h3><span class="muted">{{ $materials->count() }} jenis</span></div>
         <div style="margin-top:6px">
@@ -21,29 +28,22 @@
         </div>
     </div>
 
-    <div class="kartu muncul" style="--i:1">
-        <div class="baris-judul"><h3>Evident pekerjaan</h3><span class="muted">{{ $fotos->count() }} dari min. {{ $minFoto }}</span></div>
-        <div class="thumbs" id="thumbs">@foreach($fotos as $f)<img src="{{ route('foto.tampil', $f) }}" alt="Foto material {{ $loop->iteration }}">@endforeach</div>
-        <label class="unggah">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span id="infoFoto">Ambil / pilih foto</span>
-            <input type="file" name="foto[]" accept="image/*" multiple onchange="pratinjau(this)">
-        </label>
+    @include('tugas._eviden')
+
+    @include('tugas._laporan')
+
+    <div class="kartu muncul" style="--i:3">
+        <label for="catatan" style="font-size:14.5px;font-weight:600">Catatan (opsional)</label>
+        <textarea id="catatan" name="catatan" rows="3" placeholder="Contoh: pelanggan sudah aktif, redaman normal.">{{ old('catatan', $m->catatan_teknisi) }}</textarea>
     </div>
 
-    <div class="bawah">
-        <button class="btn" type="submit">Simpan &amp; Mulai Jalan
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
+    <div class="bawah tumpuk">
+        <button type="submit" name="aksi" value="simpan" class="btn lain" data-tunggu-foto>Simpan sementara</button>
+        <button type="submit" name="aksi" value="kirim" class="btn" data-tunggu-foto>Kirim untuk Validasi</button>
     </div>
 </form>
 </div>
 <script>
 function ubah(id,d){var e=document.getElementById('qty'+id);e.value=Math.max(0,(parseInt(e.value)||0)+d)}
-function pratinjau(inp){
-    document.getElementById('infoFoto').textContent=inp.files.length+' foto dipilih';
-    var t=document.getElementById('thumbs');
-    Array.prototype.forEach.call(inp.files,function(f){var i=document.createElement('img');i.src=URL.createObjectURL(f);i.alt='Foto baru';t.appendChild(i)});
-}
 </script>
 @endsection

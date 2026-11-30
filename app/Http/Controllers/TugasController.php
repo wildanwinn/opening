@@ -2,21 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LaporanTeknisi;
 use App\Models\Material;
 use App\Models\Monitoring;
 use App\Models\PekerjaanFoto;
+use App\Services\Foto\PenyimpananFoto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
- * Tampilan mobile teknisi. Alur: Mulai -> Pre (material + foto) -> Jalan -> Selesai.
+ * Tampilan mobile teknisi. Alur: Mulai -> Lokasi -> Pre (material, 10 evident, laporan) -> Validasi -> Selesai.
  * Tiap tahap memperbarui status & statusdate order, jadi Dashboard Harian ikut bergerak.
  */
 class TugasController extends Controller
 {
-    /** Minimal foto bukti material pada tahap Pre. */
-    public const MIN_FOTO_PRE = 2;
+    public function __construct(private PenyimpananFoto $penyimpanan)
+    {
+    }
 
     private function ambil(int|string $id): Monitoring
     {
@@ -26,6 +30,18 @@ class TugasController extends Controller
     private function catat(Monitoring $m, string $status, string $tahap): void
     {
         $m->update(['status' => $status, 'tahap' => $tahap, 'statusdate' => now()]);
+    }
+
+    /** Arahkan ke halaman yang sesuai dengan tahap order. */
+    private function keTahap(Monitoring $m)
+    {
+        return match ($m->tahap_alur) {
+            'lokasi'   => redirect()->route('tugas.lokasi', $m),
+            'pre'      => redirect()->route('tugas.pre', $m),
+            'validasi' => redirect()->route('tugas.validasi', $m),
+            'selesai'  => redirect()->route('tugas.index'),
+            default    => redirect()->route('tugas.index')->with('error', 'Tekan "Mulai" dulu pada tugas ini.'),
+        };
     }
 
     public function index(Request $request)
@@ -38,17 +54,17 @@ class TugasController extends Controller
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
                 ->where('odp_name', 'like', "%$q%")->orWhere('wonum', 'like', "%$q%")
                 ->orWhere('customer_name', 'like', "%$q%")))
-            ->orderByRaw("CASE tahap WHEN 'jalan' THEN 0 WHEN 'pre' THEN 1 ELSE 2 END")
+            ->orderByRaw("CASE tahap WHEN 'pre' THEN 0 WHEN 'jalan' THEN 0 WHEN 'lokasi' THEN 1 WHEN 'validasi' THEN 2 ELSE 3 END")
             ->orderByDesc('datecreated')
             ->limit(30)
             ->get();
 
-        $aktif = $tugas->first(fn ($t) => in_array($t->tahap, ['pre', 'jalan'], true));
+        $aktif = $tugas->first(fn ($t) => in_array($t->tahap, Monitoring::TAHAP_BERJALAN, true));
 
         $dasar = Monitoring::untukUser(Auth::user());
         $stat  = [
             'belum'   => (clone $dasar)->whereNull('tahap')->where(fn ($w) => $w->whereNull('status')->orWhere('status', '!=', 'COMPWORK'))->count(),
-            'jalan'   => (clone $dasar)->whereIn('tahap', ['pre', 'jalan'])->count(),
+            'jalan'   => (clone $dasar)->whereIn('tahap', Monitoring::TAHAP_BERJALAN)->count(),
             'selesai' => (clone $dasar)->where('status', 'COMPWORK')->whereDate('statusdate', today())->count(),
         ];
 
@@ -59,38 +75,61 @@ class TugasController extends Controller
     {
         $m = $this->ambil($monitoring->id);
         if ($m->tahap === null) {
-            $this->catat($m, 'STARTWORK', 'pre');
+            $this->catat($m, 'STARTWORK', 'lokasi');
         }
 
-        return redirect()->route('tugas.pre', $m);
+        return $this->keTahap($m);
+    }
+
+    /** Peta ODP. Bisa dibuka kapan saja; tombol "sudah tiba" hanya muncul di tahap Lokasi. */
+    public function lokasi(Monitoring $monitoring)
+    {
+        $m = $this->ambil($monitoring->id);
+
+        return view('tugas.lokasi', ['m' => $m, 'odp' => $m->odp]);
+    }
+
+    public function tiba(Monitoring $monitoring)
+    {
+        $m = $this->ambil($monitoring->id);
+        if ($m->tahap === 'lokasi') {
+            $this->catat($m, 'CONTWORK', 'pre');
+        }
+
+        return $this->keTahap($m);
     }
 
     public function pre(Monitoring $monitoring)
     {
         $m = $this->ambil($monitoring->id);
-        if ($m->tahap === null) {
-            return redirect()->route('tugas.index')->with('error', 'Tekan "Mulai" dulu pada tugas ini.');
+        if ($m->tahap_alur !== 'pre') {
+            return $this->keTahap($m);
         }
 
         $materials = Material::orderBy('id')->get();
         $qty       = $m->pekerjaanMaterials()->pluck('qty', 'material_id');
-        $fotos     = $m->fotos()->where('jenis', 'material')->get();
+        $eviden    = $m->fotos()->where('jenis', 'eviden')->get()->keyBy('slot');
+        $laporan   = LaporanTeknisi::untuk($m, Auth::user());
 
-        return view('tugas.pre', compact('m', 'materials', 'qty', 'fotos') + ['minFoto' => self::MIN_FOTO_PRE]);
+        return view('tugas.pre', compact('m', 'materials', 'qty', 'eviden', 'laporan'));
     }
 
+    /** aksi=simpan: simpan sementara. aksi=kirim: ajukan ke Validasi (evident harus lengkap). */
     public function simpanPre(Request $request, Monitoring $monitoring)
     {
         $m = $this->ambil($monitoring->id);
+        if ($m->tahap_alur !== 'pre') {
+            return $this->keTahap($m);
+        }
 
         $request->validate([
-            'qty'      => 'nullable|array',
-            'qty.*'    => 'nullable|integer|min:0|max:100000',
-            'eviden'   => 'nullable|array',
-            'eviden.*' => 'nullable|image|max:8192',
-        ], [
-            'eviden.*.image' => 'File evident harus berupa gambar (jpg/png).',
-            'eviden.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
+            'aksi'      => 'nullable|in:simpan,kirim',
+            'qty'       => 'nullable|array',
+            'qty.*'     => 'nullable|integer|min:0|max:100000',
+            'catatan'   => 'nullable|string|max:1000',
+            'laporan'   => 'nullable|array',
+            'laporan.*' => 'nullable|string|max:150',
+            'laporan.jenis_order' => ['nullable', Rule::in(LaporanTeknisi::JENIS_ORDER)],
         ]);
 
         foreach ((array) $request->input('qty', []) as $materialId => $jumlah) {
@@ -105,105 +144,113 @@ class TugasController extends Controller
             }
         }
 
-        foreach ((array) $request->file('foto', []) as $file) {
-            $m->fotos()->create([
-                'user_id' => Auth::id(),
-                'jenis'   => 'material',
-                'path'    => $file->store("pekerjaan/{$m->id}"),
-            ]);
-        }
-
-        if ($m->fotos()->where('jenis', 'material')->count() < self::MIN_FOTO_PRE) {
-            return back()->withInput()->with('error', 'Upload minimal ' . self::MIN_FOTO_PRE . ' foto evident pekerjaan dulu.');
-        }
-
-        $this->catat($m, 'CONTWORK', 'jalan');
-
-        return redirect()->route('tugas.lokasi', $m)->with('sukses', 'Material tersimpan. Selamat jalan!');
-    }
-
-    public function lokasi(Monitoring $monitoring)
-    {
-        $m = $this->ambil($monitoring->id);
-
-        return view('tugas.lokasi', ['m' => $m, 'odp' => $m->odp]);
-    }
-
-    public function selesai(Monitoring $monitoring)
-    {
-        $m = $this->ambil($monitoring->id);
-        if ($m->tahap !== 'jalan') {
-            return redirect()->route($m->tahap === 'pre' ? 'tugas.pre' : 'tugas.index', $m->tahap === 'pre' ? [$m] : [])
-                ->with('error', 'Selesaikan tahap sebelumnya dulu.');
-        }
-
-        $ringkas = $m->pekerjaanMaterials()->with('material')->get();
-        $eviden  = $m->fotos()->where('jenis', 'eviden')->get()->keyBy('slot');
-
-        $laporan = \App\Models\LaporanTeknisi::untuk($m, Auth::user());
-
-        return view('tugas.selesai', compact('m', 'ringkas', 'eviden', 'laporan'));
-    }
-
-    public function simpanSelesai(Request $request, Monitoring $monitoring)
-    {
-        $m = $this->ambil($monitoring->id);
-
-        $request->validate([
-            'catatan'  => 'nullable|string|max:1000',
-            'laporan'  => 'nullable|array',
-            'laporan.*' => 'nullable|string|max:150',
-            'laporan.jenis_order' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\LaporanTeknisi::JENIS_ORDER)],
-            'eviden'   => 'nullable|array',
-            'eviden.*' => 'nullable|image|max:8192',
-        ], [
-            'eviden.*.image' => 'File evident harus berupa gambar (jpg/png).',
-            'eviden.*.max'   => 'Ukuran tiap foto maksimal 8 MB.',
-        ]);
-
         if ($request->has('laporan')) {
-            $isi = array_intersect_key((array) $request->input('laporan'), \App\Models\LaporanTeknisi::KOLOM);
+            $isi = array_intersect_key((array) $request->input('laporan'), LaporanTeknisi::KOLOM);
             $isi = array_map(fn ($v) => filled($v) ? trim($v) : null, $isi);
-            \App\Models\LaporanTeknisi::updateOrCreate(['monitoring_id' => $m->id], $isi);
+            LaporanTeknisi::updateOrCreate(['monitoring_id' => $m->id], $isi);
         }
 
-        // Evident pekerjaan: satu foto per slot; unggah ulang menggantikan foto lama di slot itu.
-        foreach ((array) $request->file('eviden', []) as $slot => $file) {
-            if (! $file || ! array_key_exists($slot, PekerjaanFoto::SLOT)) {
-                continue;
-            }
-            foreach ($m->fotos()->where('jenis', 'eviden')->where('slot', $slot)->get() as $lama) {
-                Storage::delete($lama->path);
-                $lama->delete();
-            }
-            $m->fotos()->create([
-                'user_id' => Auth::id(),
-                'jenis'   => 'eviden',
-                'slot'    => $slot,
-                'path'    => $file->store("pekerjaan/{$m->id}"),
-            ]);
+        if ($request->has('catatan')) {
+            $m->catatan_teknisi = $request->input('catatan');
+            $m->save();
         }
 
-        $m->catatan_teknisi = $request->input('catatan');
-        $m->save(); // foto, laporan, dan catatan tetap tersimpan walau evident belum lengkap
+        if ($request->input('aksi') !== 'kirim') {
+            return redirect()->route('tugas.pre', $m)->with('sukses', 'Tersimpan. Lanjutkan kapan saja.');
+        }
 
         $kurang = array_diff_key(PekerjaanFoto::SLOT, array_flip($m->fotos()->where('jenis', 'eviden')->pluck('slot')->all()));
         if (PekerjaanFoto::WAJIB_LENGKAP && $kurang) {
-            return back()->withInput()->with('error', 'Evident pekerjaan belum lengkap, kurang: ' . implode(', ', $kurang) . '.');
+            return redirect()->route('tugas.pre', $m)->with('error', 'Evident pekerjaan belum lengkap, kurang: ' . implode(', ', $kurang) . '.');
         }
 
-        $this->catat($m, 'COMPWORK', 'selesai');
+        $this->catat($m, 'CONTWORK', 'validasi');
 
-        return redirect()->route('tugas.index')->with('sukses', "Tugas {$m->wonum} selesai. Kerja bagus!");
+        return redirect()->route('tugas.validasi', $m)->with('sukses', 'Laporan terkirim, menunggu validasi.');
+    }
+
+    /** Layar tunggu setelah laporan dikirim. */
+    public function validasi(Monitoring $monitoring)
+    {
+        $m = $this->ambil($monitoring->id);
+        if ($m->tahap !== 'validasi') {
+            return $this->keTahap($m);
+        }
+
+        return view('tugas.validasi', [
+            'm'       => $m,
+            'eviden'  => $m->fotos()->where('jenis', 'eviden')->get()->keyBy('slot'),
+            'laporan' => LaporanTeknisi::untuk($m, Auth::user()),
+        ]);
+    }
+
+    /** Unggah satu foto evident ke satu slot. Satu request = satu foto; unggah ulang menggantikan yang lama. */
+    public function unggahFoto(Request $request, Monitoring $monitoring, string $slot)
+    {
+        $m = $this->ambil($monitoring->id);
+        abort_unless(array_key_exists($slot, PekerjaanFoto::SLOT), 404);
+
+        if ($m->tahap_alur !== 'pre') {
+            return response()->json(['message' => 'Foto tidak bisa diubah pada tahap ini.'], 409);
+        }
+
+        $request->validate([
+            'foto' => 'required|image|mimes:jpg,jpeg,png,webp|max:' . config('foto.maks_kb'),
+        ], [
+            'foto.required' => 'Foto belum terkirim.',
+            'foto.image'    => 'File evident harus berupa gambar (jpg/png).',
+            'foto.mimes'    => 'File evident harus berupa gambar (jpg/png).',
+            'foto.max'      => 'Ukuran foto terlalu besar.',
+        ]);
+
+        $file = $request->file('foto');
+        $path = "pekerjaan/{$m->id}/{$slot}-" . Str::random(20) . '.' . ($file->extension() ?: 'jpg');
+
+        try {
+            $this->penyimpanan->simpan($path, $file->get(), $file->getMimeType());
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return response()->json(['message' => 'Foto gagal disimpan. Coba lagi atau hubungi admin.'], 503);
+        }
+
+        // Simpan yang baru dulu, baru buang yang lama: kalau gagal di tengah, foto lama tetap ada.
+        $lama = $m->fotos()->where('jenis', 'eviden')->where('slot', $slot)->get();
+        $foto = $m->fotos()->create(['user_id' => Auth::id(), 'jenis' => 'eviden', 'slot' => $slot, 'path' => $path]);
+        foreach ($lama as $f) {
+            $f->delete();
+            $this->penyimpanan->hapus($f->path);
+        }
+
+        return response()->json([
+            'url'    => route('foto.tampil', $foto),
+            'jumlah' => $m->fotos()->where('jenis', 'eviden')->distinct()->count('slot'),
+        ]);
     }
 
     /** Tampilkan foto (disimpan privat, jadi lewat route ber-login). */
     public function foto(PekerjaanFoto $foto)
     {
-        Monitoring::untukUser(Auth::user())->findOrFail($foto->monitoring_id);
+        $user = Auth::user();
+        if ($user->isTeknisi()) {
+            Monitoring::untukUser($user)->findOrFail($foto->monitoring_id);
+        } else {
+            abort_unless(Monitoring::findOrFail($foto->monitoring_id)->bisaDivalidasi($user), 403);
+        }
 
-        abort_unless(Storage::exists($foto->path), 404);
+        $berkas = $this->penyimpanan->ambil($foto->path);
+        if ($berkas === null && config('foto.dir_sementara')) {
+            // Penyimpanan sementara: tampilkan keterangan, bukan gambar rusak.
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#eee"/>'
+                . '<text x="200" y="155" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#666">Foto sementara tidak tersedia</text></svg>';
 
-        return Storage::response($foto->path);
+            return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'no-store']);
+        }
+        abort_if($berkas === null, 404);
+
+        return response($berkas['isi'], 200, [
+            'Content-Type'  => $berkas['mime'],
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 }
