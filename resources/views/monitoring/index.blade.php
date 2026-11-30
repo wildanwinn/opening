@@ -259,8 +259,8 @@
                         <td class="text-end" style="white-space: nowrap;">
                             @if($bisaKirim)
                                 <button type="button" class="btn btn-danger btn-sm"
-                                        @disabled($row->tahap !== null)
-                                        title="{{ $row->tahap !== null ? 'Sudah dikerjakan teknisi' : ($row->chief_name ? 'Kirim ulang ke teknisi lain' : 'Kirim tugas ke teknisi') }}"
+                                        @disabled($row->tahap !== null || ! $row->bisaDikirim())
+                                        title="{{ ! $row->bisaDikirim() ? 'Belum ada ODP, tidak bisa dikirim' : ($row->tahap !== null ? 'Sudah dikerjakan teknisi' : ($row->chief_name ? 'Kirim ulang ke teknisi lain' : 'Kirim tugas ke teknisi')) }}"
                                         data-send-url="{{ route('monitoring.assign', $row) }}"
                                         data-send-wo="{{ $row->wonum }}" data-send-sto="{{ $row->sto }}"
                                         data-send-nama="{{ $row->chief_name }}">

@@ -249,6 +249,10 @@ class MonitoringController extends Controller
             return back()->with('error', "Order {$monitoring->wonum} sudah dikerjakan teknisi, tidak bisa dikirim ulang.");
         }
 
+        if (! $monitoring->bisaDikirim()) {
+            return back()->with('error', "Order {$monitoring->wonum} belum punya ODP, tidak bisa dikirim ke teknisi. (Hanya MOK dan kode 1- yang boleh tanpa ODP.)");
+        }
+
         if ($request->filled('teknisi_id')) {
             $t = User::where('role', 'teknisi')->find($request->teknisi_id);
             if (! $t) {
