@@ -26,15 +26,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard-harian', [DashboardHarianController::class, 'index'])->name('dashboard.harian');
     Route::get('/dashboard-harian/data', [DashboardHarianController::class, 'data'])->name('dashboard.harian.data');
 
-    // Tampilan mobile teknisi: Mulai -> Pre (material) -> Jalan -> Selesai
+    // Tampilan mobile teknisi: Mulai -> Lokasi -> Pre -> Validasi -> Selesai
     Route::middleware('role:teknisi')->group(function () {
         Route::get('/tugas', [TugasController::class, 'index'])->name('tugas.index');
         Route::post('/tugas/{monitoring}/mulai', [TugasController::class, 'mulai'])->name('tugas.mulai');
         Route::get('/tugas/{monitoring}/pre', [TugasController::class, 'pre'])->name('tugas.pre');
         Route::post('/tugas/{monitoring}/pre', [TugasController::class, 'simpanPre'])->name('tugas.pre.simpan');
         Route::get('/tugas/{monitoring}/lokasi', [TugasController::class, 'lokasi'])->name('tugas.lokasi');
-        Route::get('/tugas/{monitoring}/selesai', [TugasController::class, 'selesai'])->name('tugas.selesai');
-        Route::post('/tugas/{monitoring}/selesai', [TugasController::class, 'simpanSelesai'])->name('tugas.selesai.simpan');
+        Route::post('/tugas/{monitoring}/tiba', [TugasController::class, 'tiba'])->name('tugas.tiba');
+        Route::get('/tugas/{monitoring}/validasi', [TugasController::class, 'validasi'])->name('tugas.validasi');
         Route::post('/tugas/{monitoring}/foto/{slot}', [TugasController::class, 'unggahFoto'])->name('tugas.foto.unggah');
         Route::get('/foto/{foto}', [TugasController::class, 'foto'])->name('foto.tampil');
     });

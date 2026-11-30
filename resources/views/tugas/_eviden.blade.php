@@ -50,7 +50,7 @@
     }
 
     function kunci() {
-        document.querySelectorAll('button[type="submit"].btn, button[data-tunggu-foto]').forEach(function (b) { b.disabled = tertunda > 0; });
+        document.querySelectorAll('button[data-tunggu-foto]').forEach(function (b) { b.disabled = tertunda > 0; });
     }
 
     function unggah(baris, file) {

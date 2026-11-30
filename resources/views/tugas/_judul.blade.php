@@ -9,8 +9,9 @@
     @include('tugas._ikon')
 </div>
 @php
-    $cur  = match ($m->tahap) { 'pre' => 1, 'jalan' => 2, 'selesai' => 4, default => 0 };
-    $nama = ['Mulai', 'Pre', 'Jalan', 'Selesai'];
+    $nama = array_values(\App\Models\Monitoring::ALUR);
+    // Indeks langkah yang sedang berjalan; 'selesai' menandai semua langkah.
+    $cur  = $langkah ?? (array_search($m->tahap_alur ?? 'mulai', array_keys(\App\Models\Monitoring::ALUR), true) ?: 0);
 @endphp
 <div class="mini">
     @foreach($nama as $i => $n)
