@@ -3,7 +3,7 @@
 
 @section('konten')
 <div class="isi">
-@include('tugas._judul', ['judul' => 'Jalan · Lokasi ODP'])
+@include('tugas._judul', ['judul' => 'Lokasi ODP'])
 
 @php $ada = $odp && $odp->latitude !== null && $odp->longitude !== null; @endphp
 <div class="peta muncul" style="--i:0">
@@ -31,10 +31,10 @@
     @if($ada)
         <a class="btn lain" href="https://www.google.com/maps/dir/?api=1&destination={{ $odp->latitude }},{{ $odp->longitude }}" target="_blank" rel="noopener">Buka di Google Maps</a>
     @endif
-    @if($m->tahap === 'jalan')
-        <a class="btn" href="{{ route('tugas.selesai', $m) }}">Saya sudah tiba · Lanjut Selesai</a>
-    @elseif($m->tahap === 'pre')
-        <a class="btn" href="{{ route('tugas.pre', $m) }}">Lanjut ke Pre (material)</a>
+    @if($m->tahap === 'lokasi')
+        <form method="POST" action="{{ route('tugas.tiba', $m) }}">@csrf<button class="btn" type="submit">Saya sudah tiba · Lanjut ke Pre</button></form>
+    @elseif($m->urutanTahap() >= 2 && $m->tahap !== 'selesai')
+        <a class="btn" href="{{ route($m->rutePekerjaan(), $m) }}">Lanjutkan tugas</a>
     @endif
 </div>
 </div>

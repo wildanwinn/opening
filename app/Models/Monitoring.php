@@ -93,6 +93,23 @@ class Monitoring extends Model
     /** Status BIMA yang berarti order sudah selesai/batal: tidak masuk Loker. */
     public const STATUS_TUTUP = ['COMPWORK', 'COMPLETE', 'CANCLWORK', 'INSTCOMP'];
 
+    /** Urutan tahap alur teknisi: Mulai (tahap kosong) → lokasi → pre → validasi → tutup (halaman Selesai) → selesai. */
+    public const TAHAP = ['lokasi' => 1, 'pre' => 2, 'validasi' => 3, 'tutup' => 4, 'selesai' => 5];
+
+    public function urutanTahap(): int
+    {
+        return self::TAHAP[$this->tahap] ?? 0;
+    }
+
+    /** Halaman terakhir yang harus dibuka teknisi (dipakai tombol Lanjut: keluar lalu masuk lagi tidak mengulang dari awal). */
+    public function rutePekerjaan(): string
+    {
+        return match ($this->tahap) {
+            'lokasi' => 'tugas.lokasi', 'pre' => 'tugas.pre', 'validasi' => 'tugas.validasi', 'tutup' => 'tugas.selesai',
+            default => 'tugas.index',
+        };
+    }
+
     public function laporan()
     {
         return $this->hasOne(LaporanTeknisi::class);

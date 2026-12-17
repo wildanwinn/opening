@@ -9,8 +9,8 @@
     @include('tugas._ikon')
 </div>
 @php
-    $cur  = match ($m->tahap) { 'pre' => 1, 'jalan' => 2, 'selesai' => 4, default => 0 };
-    $nama = ['Mulai', 'Pre', 'Jalan', 'Selesai'];
+    $cur  = min($m->urutanTahap(), 4);
+    $nama = ['Mulai', 'Lokasi', 'Pre', 'Validasi', 'Selesai'];
 @endphp
 <div class="mini">
     @foreach($nama as $i => $n)

@@ -20,13 +20,13 @@
     </form>
 
     @if($aktif)
-    @php $cur = $aktif->tahap === 'jalan' ? 2 : 1; @endphp
+    @php $cur = min($aktif->urutanTahap(), 4); @endphp
     <div class="kartu muncul" style="--i:0">
         <div class="baris-judul"><h3>Sedang dikerjakan</h3><span class="muted">{{ $aktif->odp_name ?? $aktif->wonum }}</span></div>
         <div class="alur">
-            <div class="garis"></div><div class="isi-garis" style="width:{{ $cur * 25 }}%"></div>
+            <div class="garis"></div><div class="isi-garis" style="width:{{ $cur * 20 }}%"></div>
             <div class="grid">
-                @foreach(['Mulai','Pre','Jalan','Selesai'] as $i => $n)
+                @foreach(['Mulai','Lokasi','Pre','Validasi','Selesai'] as $i => $n)
                     <div>
                         <div class="n {{ $i < $cur ? 'done' : ($i === $cur ? 'now' : '') }}">
                             @if($i < $cur)<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
@@ -37,7 +37,7 @@
                 @endforeach
             </div>
         </div>
-        <a class="btn kecil-btn" href="{{ $aktif->tahap === 'pre' ? route('tugas.pre', $aktif) : route('tugas.selesai', $aktif) }}">Lanjutkan tugas ini</a>
+        <a class="btn kecil-btn" href="{{ route($aktif->rutePekerjaan(), $aktif) }}">Lanjutkan tugas ini</a>
     </div>
     @endif
 
@@ -47,7 +47,7 @@
         <div class="tugas muncul {{ $aktif && $aktif->id === $t->id ? 'aktif' : '' }}" style="--i:{{ $i + 1 }}">
             <div class="no">{{ $i + 1 }}</div>
             <div class="teks">
-                <div class="odp">{{ $t->odp_name ?? '-' }}<span class="chip {{ $t->tahap }}">{{ $t->tahap ? strtoupper($t->tahap) : 'BELUM' }}</span></div>
+                <div class="odp">{{ $t->odp_name ?? '-' }}<span class="chip {{ $t->tahap === 'lokasi' ? 'jalan' : ($t->tahap === 'pre' ? 'pre' : ($t->tahap ? 'jalan' : '')) }}">{{ $t->tahap ? strtoupper($t->tahap === 'tutup' ? 'selesai' : $t->tahap) : 'BELUM' }}</span></div>
                 <div class="muted">{{ $t->wonum }} · STO {{ $t->sto }}@if($t->customer_name) · {{ \Illuminate\Support\Str::limit($t->customer_name, 18) }}@endif</div>
             </div>
             <div class="aksi">
@@ -56,7 +56,7 @@
                 @if($t->tahap === null)
                     <form method="POST" action="{{ route('tugas.mulai', $t) }}">@csrf<button class="btn-k isi" style="width:100%">Mulai</button></form>
                 @else
-                    <a class="btn-k isi" href="{{ $t->tahap === 'pre' ? route('tugas.pre', $t) : route('tugas.selesai', $t) }}">Lanjut</a>
+                    <a class="btn-k isi" href="{{ route($t->rutePekerjaan(), $t) }}">Lanjut</a>
                 @endif
             </div>
         </div>
