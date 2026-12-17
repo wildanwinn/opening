@@ -19,7 +19,7 @@ class ValidasiTest extends TestCase
 
     private function order(User $hd, string $wonum = 'WO-V'): Monitoring
     {
-        return Monitoring::create(['wonum' => $wonum, 'odp_name' => 'ODP-1', 'chief_code' => 'T01', 'tahap' => 'validasi', 'status' => 'CONTWORK', 'diambil_oleh' => $hd->id]);
+        return Monitoring::create(['wonum' => $wonum, 'odp_name' => 'ODP-1', 'chief_code' => 'T01', 'tahap' => 'validasi', 'status' => 'CONTWORK', 'diambil_oleh' => $hd->id, 'kendala_dinyatakan_pada' => now()]);
     }
 
     public function test_hd_hanya_melihat_order_miliknya_dan_admin_melihat_semua(): void
@@ -74,5 +74,77 @@ class ValidasiTest extends TestCase
         $this->actingAs($t)->get("/foto/{$foto->id}")->assertOk();
         $this->actingAs($hd2)->get("/foto/{$foto->id}")->assertForbidden();
         $this->actingAs($this->user('4', 'tsel'))->get("/foto/{$foto->id}")->assertForbidden();
+    }
+
+    private function orderBelumNyatakan(User $hd): Monitoring
+    {
+        $m = $this->order($hd, 'WO-K');
+        $m->update(['kendala_dinyatakan_pada' => null]);
+
+        return $m;
+    }
+
+    public function test_order_belum_menyatakan_kendala_belum_masuk_antrean_hd(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $m = $this->orderBelumNyatakan($hd);
+        $this->actingAs($hd)->get('/validasi')->assertDontSee('WO-K');
+        $this->actingAs($hd)->get("/validasi/{$m->id}")->assertRedirect('/validasi');
+        $this->actingAs($hd)->post("/validasi/{$m->id}/setujui")->assertSessionHas('error');
+    }
+
+    public function test_teknisi_tanpa_kendala_masuk_antrean_hd(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $t = $this->user('2', 'teknisi');
+        $m = $this->orderBelumNyatakan($hd);
+
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala")->assertSessionHasErrors('ada_kendala');
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala", ['ada_kendala' => 'tidak'])->assertSessionHas('sukses');
+        $this->assertNull($m->fresh()->kendala_jenis);
+        $this->actingAs($hd)->get('/validasi')->assertSee('WO-K');
+        $this->actingAs($hd)->post("/validasi/{$m->id}/setujui");
+        $this->assertSame('COMPWORK', $m->fresh()->status);
+    }
+
+    public function test_kendala_wajib_jenis_valid_dan_keterangan(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $t = $this->user('2', 'teknisi');
+        $m = $this->orderBelumNyatakan($hd);
+
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala", ['ada_kendala' => 'ya'])->assertSessionHasErrors(['kendala_jenis', 'kendala_catatan']);
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala", ['ada_kendala' => 'ya', 'kendala_jenis' => 'Ngawur', 'kendala_catatan' => 'x'])->assertSessionHasErrors('kendala_jenis');
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala", ['ada_kendala' => 'ya', 'kendala_jenis' => 'ODP FULL', 'kendala_catatan' => 'Port habis'])->assertSessionHas('sukses');
+        $this->actingAs($hd)->get("/validasi/{$m->id}")->assertOk()->assertSee('ODP FULL')->assertSee('Port habis')->assertSee('Terima kendala');
+        // tidak bisa dijawab dua kali
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala", ['ada_kendala' => 'tidak']);
+        $this->assertSame('ODP FULL', $m->fresh()->kendala_jenis);
+    }
+
+    public function test_batal_ditutup_kendala_lain_dicatat_dan_dikembalikan_mereset(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $batal = $this->order($hd, 'WO-B');
+        $batal->update(['kendala_jenis' => 'BATAL', 'kendala_catatan' => 'Pelanggan batal']);
+        $cuaca = $this->order($hd, 'WO-C');
+        $cuaca->update(['kendala_jenis' => 'CUACA', 'kendala_catatan' => 'Hujan deras']);
+
+        $this->actingAs($hd)->post("/validasi/{$batal->id}/setujui");
+        $this->assertSame(['CANCLWORK', 'selesai'], [$batal->fresh()->status, $batal->fresh()->tahap]);
+
+        $this->actingAs($hd)->post("/validasi/{$cuaca->id}/tolak", ['catatan_validasi' => 'Lanjutkan besok']);
+        $c = $cuaca->fresh();
+        $this->assertSame('pre', $c->tahap);
+        $this->assertNull($c->kendala_jenis);
+        $this->assertNull($c->kendala_dinyatakan_pada);
+    }
+
+    public function test_halaman_teknisi_menampilkan_form_kendala(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $t = $this->user('2', 'teknisi');
+        $m = $this->orderBelumNyatakan($hd);
+        $this->actingAs($t)->get("/tugas/{$m->id}/validasi")->assertOk()->assertSee('Ada kendala?')->assertSee('Kendala Jalur / Tarikan')->assertSee('CUACA');
     }
 }

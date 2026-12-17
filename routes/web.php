@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/tugas/{monitoring}/lokasi', [TugasController::class, 'lokasi'])->name('tugas.lokasi');
         Route::post('/tugas/{monitoring}/tiba', [TugasController::class, 'tiba'])->name('tugas.tiba');
         Route::get('/tugas/{monitoring}/validasi', [TugasController::class, 'validasi'])->name('tugas.validasi');
+        Route::post('/tugas/{monitoring}/kendala', [TugasController::class, 'nyatakanKendala'])->name('tugas.kendala');
         Route::post('/tugas/{monitoring}/foto/{slot}', [TugasController::class, 'unggahFoto'])->name('tugas.foto.unggah');
     });
 

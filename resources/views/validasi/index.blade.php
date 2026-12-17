@@ -22,7 +22,7 @@
                     <tr>
                         <td style="font-family:monospace;">{{ $r->wonum }}</td>
                         <td>{{ $r->sto ?? '-' }}</td>
-                        <td>{{ $r->odp_name ?? '-' }}</td>
+                        <td>{{ $r->odp_name ?? '-' }}@if($r->kendala_jenis) <span class="badge text-bg-warning">{{ $r->kendala_jenis }}</span>@endif</td>
                         <td>{{ $r->customer_name ?? '-' }}</td>
                         <td>{{ $r->chief_name ?? '-' }}</td>
                         <td>{{ $r->statusdate?->timezone('Asia/Jakarta')->format('d/m H:i') }}</td>

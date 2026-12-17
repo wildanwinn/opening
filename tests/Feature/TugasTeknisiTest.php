@@ -77,6 +77,8 @@ class TugasTeknisiTest extends TestCase
 
         $this->actingAs($t)->post("/tugas/{$m->id}/pre", ['aksi' => 'kirim'])->assertRedirect("/tugas/{$m->id}/validasi");
         $this->assertSame(['CONTWORK', 'validasi'], [$m->fresh()->status, $m->fresh()->tahap]);
+        $this->actingAs($t)->get("/tugas/{$m->id}/validasi")->assertOk()->assertSee('Ada kendala?');
+        $this->actingAs($t)->post("/tugas/{$m->id}/kendala", ['ada_kendala' => 'tidak']);
         $this->actingAs($t)->get("/tugas/{$m->id}/validasi")->assertOk()->assertSee('Menunggu validasi');
         $this->actingAs($t)->get('/tugas')->assertOk()->assertSee('VALIDASI');
 

@@ -164,9 +164,10 @@ class TugasController extends Controller
             return redirect()->route('tugas.pre', $m)->with('error', 'Evident pekerjaan belum lengkap, kurang: ' . implode(', ', $kurang) . '.');
         }
 
+        $m->update(['kendala_jenis' => null, 'kendala_catatan' => null, 'kendala_dinyatakan_pada' => null]);
         $this->catat($m, 'CONTWORK', 'validasi');
 
-        return redirect()->route('tugas.validasi', $m)->with('sukses', 'Laporan terkirim, menunggu validasi.');
+        return redirect()->route('tugas.validasi', $m)->with('sukses', 'Laporan tersimpan. Sekarang nyatakan ada atau tidak ada kendala.');
     }
 
     /** Layar tunggu setelah laporan dikirim. */
@@ -182,6 +183,35 @@ class TugasController extends Controller
             'eviden'  => $m->fotos()->where('jenis', 'eviden')->get()->keyBy('slot'),
             'laporan' => LaporanTeknisi::untuk($m, Auth::user()),
         ]);
+    }
+
+    /** Teknisi menjawab: tidak ada kendala, atau ada kendala (jenis + catatan). Setelah itu baru masuk antrean HD. */
+    public function nyatakanKendala(Request $request, Monitoring $monitoring)
+    {
+        $m = $this->ambil($monitoring->id);
+        if ($m->tahap !== 'validasi' || $m->sudahMenyatakanKendala()) {
+            return $this->keTahap($m);
+        }
+
+        $data = $request->validate([
+            'ada_kendala'     => 'required|in:ya,tidak',
+            'kendala_jenis'   => ['exclude_unless:ada_kendala,ya', 'required', Rule::in(Monitoring::KENDALA)],
+            'kendala_catatan' => ['exclude_unless:ada_kendala,ya', 'required', 'string', 'max:1000'],
+        ], [
+            'ada_kendala.required'     => 'Pilih ada atau tidak ada kendala.',
+            'kendala_jenis.required'   => 'Pilih jenis kendala.',
+            'kendala_catatan.required' => 'Tulis keterangan kendala.',
+        ]);
+
+        $ada = $data['ada_kendala'] === 'ya';
+        $m->update([
+            'kendala_jenis'           => $ada ? $data['kendala_jenis'] : null,
+            'kendala_catatan'         => $ada ? $data['kendala_catatan'] : null,
+            'kendala_dinyatakan_pada' => now(),
+            'statusdate'              => now(),
+        ]);
+
+        return redirect()->route('tugas.validasi', $m)->with('sukses', $ada ? 'Kendala terkirim ke HD.' : 'Terkirim ke HD untuk divalidasi.');
     }
 
     /** Unggah satu foto evident ke satu slot. Satu request = satu foto; unggah ulang menggantikan yang lama. */

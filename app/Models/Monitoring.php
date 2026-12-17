@@ -97,6 +97,12 @@ class Monitoring extends Model
     /** Langkah alur teknisi, urut: tahap => label. Tahap kosong = belum mulai. */
     public const ALUR = ['mulai' => 'Mulai', 'lokasi' => 'Lokasi', 'pre' => 'Pre', 'validasi' => 'Validasi', 'selesai' => 'Selesai'];
 
+    /** Jenis kendala yang bisa dinyatakan teknisi (daftar dari TA HD PKL). BATAL menutup order, yang lain bisa dilanjutkan. */
+    public const KENDALA = [
+        'Kendala Pelanggan', 'Kendala Teknis', 'Kendala Jalur / Tarikan', 'Salah tagging',
+        'Kendala Izin BA OK', 'Kendala Izin BA NOK', 'ODP FULL', 'ODP RUSAK', 'BATAL', 'CUACA',
+    ];
+
     /** Tahap yang sedang berjalan (sudah dimulai, belum selesai). 'jalan' = data alur lama. */
     public const TAHAP_BERJALAN = ['lokasi', 'pre', 'jalan', 'validasi'];
 
@@ -110,6 +116,12 @@ class Monitoring extends Model
     public function bisaDivalidasi(User $user): bool
     {
         return $user->isAdmin() || ($user->isHd() && (int) $this->diambil_oleh === (int) $user->id);
+    }
+
+    /** Teknisi sudah menjawab "ada/tidak ada kendala" pada tahap Validasi. */
+    public function sudahMenyatakanKendala(): bool
+    {
+        return $this->kendala_dinyatakan_pada !== null;
     }
 
     public function laporan()

@@ -24,6 +24,13 @@
 
     @if($errors->any()) <div class="alert alert-danger">{{ $errors->first() }}</div> @endif
 
+    @if($m->kendala_jenis)
+        <div class="alert alert-warning">
+            <b>Teknisi menyatakan kendala: {{ $m->kendala_jenis }}</b>
+            <div style="white-space: pre-line;">{{ $m->kendala_catatan }}</div>
+        </div>
+    @endif
+
     <div class="kotak p-4 rounded-4 shadow-sm mb-3">
         <h6 class="fw-bold mb-3">Evident pekerjaan ({{ $eviden->count() }} dari {{ count(\App\Models\PekerjaanFoto::SLOT) }})</h6>
         <div class="row g-3">
@@ -63,16 +70,16 @@
 
             <div class="kotak p-4 rounded-4 shadow-sm">
                 <h6 class="fw-bold mb-3">Keputusan</h6>
-                <form method="POST" action="{{ route('validasi.setujui', $m) }}" onsubmit="return confirm('Setujui dan selesaikan order ini?')">
+                <form method="POST" action="{{ route('validasi.setujui', $m) }}" onsubmit="return confirm('{{ $m->kendala_jenis === 'BATAL' ? 'Setujui pembatalan order ini?' : ($m->kendala_jenis ? 'Terima kendala dan tutup tugas teknisi?' : 'Setujui dan selesaikan order ini?') }}')">
                     @csrf
-                    <button class="btn btn-success w-100"><i class="bi bi-check2-circle"></i> Setujui</button>
+                    <button class="btn btn-success w-100"><i class="bi bi-check2-circle"></i> {{ $m->kendala_jenis === 'BATAL' ? 'Setujui pembatalan' : ($m->kendala_jenis ? 'Terima kendala' : 'Setujui') }}</button>
                 </form>
                 <hr>
                 <form method="POST" action="{{ route('validasi.tolak', $m) }}">
                     @csrf
                     <label for="catatan_validasi" class="form-label" style="font-size: .85rem;">Alasan penolakan</label>
                     <textarea id="catatan_validasi" name="catatan_validasi" rows="3" maxlength="1000" required class="form-control mb-2" style="background: var(--bg-card); color: var(--teks); border-color: var(--border);">{{ old('catatan_validasi') }}</textarea>
-                    <button class="btn btn-outline-danger w-100"><i class="bi bi-arrow-counterclockwise"></i> Tolak dan kembalikan</button>
+                    <button class="btn btn-outline-danger w-100"><i class="bi bi-arrow-counterclockwise"></i> {{ $m->kendala_jenis ? 'Kembalikan ke teknisi' : 'Tolak dan kembalikan' }}</button>
                 </form>
             </div>
         </div>
