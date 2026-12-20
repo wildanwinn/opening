@@ -14,8 +14,21 @@ class DashboardController extends Controller
     {
         $user  = Auth::user();
 
-        // Teknisi langsung diarahkan ke tampilan mobile tugas
+        // Teknisi langsung diarahkan ke tahap aktif terakhirnya (atau daftar tugas jika tidak ada yang berjalan)
         if ($user->isTeknisi()) {
+            $aktif = Monitoring::tugasAktifUntuk($user);
+            if ($aktif) {
+                $route = match ($aktif->tahap_alur) {
+                    'lokasi'   => 'tugas.lokasi',
+                    'pre'      => 'tugas.pre',
+                    'validasi' => 'tugas.validasi',
+                    default    => null,
+                };
+                if ($route !== null) {
+                    return redirect()->route($route, $aktif);
+                }
+            }
+
             return redirect()->route('tugas.index');
         }
 

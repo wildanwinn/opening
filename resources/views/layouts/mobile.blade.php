@@ -22,5 +22,6 @@ function gantiTema(){
     h.setAttribute('data-tema',b);try{localStorage.setItem('tema',b)}catch(e){}
 }
 </script>
+@include('partials.loading-global')
 </body>
 </html>

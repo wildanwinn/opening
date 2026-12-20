@@ -190,4 +190,22 @@ class TugasTeknisiTest extends TestCase
         $this->artisan('tugas:demo', ['teknisi' => '24040075'])->assertSuccessful();
         $this->actingAs($t)->get('/tugas?q=ODP-05')->assertOk()->assertSee('ODP-05');
     }
+
+    public function test_teknisi_masuk_kembali_diarahkan_ke_tahap_terakhir_dan_loading_global_ada(): void
+    {
+        $t = $this->teknisi();
+        $m = Monitoring::create(['wonum' => 'WO-RESUME', 'sto' => 'TEG', 'odp_name' => 'ODP-R', 'chief_code' => 'T01', 'tahap' => 'lokasi', 'status' => 'STARTWORK']);
+
+        $this->actingAs($t)->get('/dashboard')->assertRedirect("/tugas/{$m->id}/lokasi");
+
+        $m->update(['tahap' => 'pre', 'status' => 'CONTWORK']);
+        $this->actingAs($t)->get('/dashboard')->assertRedirect("/tugas/{$m->id}/pre");
+
+        $m->update(['tahap' => 'validasi', 'status' => 'CONTWORK']);
+        $this->actingAs($t)->get('/dashboard')->assertRedirect("/tugas/{$m->id}/validasi");
+
+        $this->actingAs($t)->get('/tugas')->assertOk()->assertSee('loadingOverlay', false);
+        $this->actingAs(User::create(['nik' => '99', 'nama' => 'Admin', 'password' => 'x', 'role' => 'admin']))
+            ->get('/dashboard')->assertOk()->assertSee('loadingOverlay', false);
+    }
 }
