@@ -370,5 +370,6 @@
     });
 </script>
 @stack('skrip')
+@include('partials.loading-global')
 </body>
 </html>

@@ -134,6 +134,18 @@ class Monitoring extends Model
         return $this->belongsTo(User::class, 'diambil_oleh');
     }
 
+    /** Tugas yang sedang berjalan milik user (diprioritaskan: pre/jalan -> lokasi -> validasi). */
+    public static function tugasAktifUntuk(User $user): ?self
+    {
+        return self::untukUser($user)
+            ->whereIn('tahap', self::TAHAP_BERJALAN)
+            ->where(fn ($w) => $w->whereNull('status')->orWhereNotIn('status', ['COMPWORK', 'COMPLETE', 'CANCLWORK']))
+            ->orderByRaw("CASE tahap WHEN 'pre' THEN 0 WHEN 'jalan' THEN 0 WHEN 'lokasi' THEN 1 WHEN 'validasi' THEN 2 ELSE 3 END")
+            ->orderByDesc('statusdate')
+            ->orderByDesc('datecreated')
+            ->first();
+    }
+
     /** Order yang masih berjalan (status BIMA; kalau belum ada di BIMA pakai statusnya sendiri). */
     public function scopeAktif($query)
     {
