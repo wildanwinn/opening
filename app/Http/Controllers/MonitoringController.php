@@ -272,7 +272,17 @@ class MonitoringController extends Controller
             }
         }
 
-        $monitoring->update(['chief_code' => $kode, 'chief_name' => $nama]);
+        $sekarang = now();
+        $responKirim = $monitoring->diambil_pada
+            ? max(0, (int) round($monitoring->diambil_pada->diffInSeconds($sekarang, false)))
+            : null;
+
+        $monitoring->update([
+            'chief_code'         => $kode,
+            'chief_name'         => $nama,
+            'dikirim_pada'       => $sekarang,
+            'respon_kirim_detik' => $responKirim,
+        ]);
 
         return back()->with('sukses', "Order {$monitoring->wonum} dikirim ke {$nama}.");
     }

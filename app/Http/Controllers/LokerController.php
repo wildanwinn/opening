@@ -38,16 +38,26 @@ class LokerController extends Controller
         return view('loker.index', compact('rows', 'tab', 'jumlahLoker', 'jumlahSaya', 'daftarTeknisi'));
     }
 
-    /** Ambil order: atomik, supaya dua HD yang menekan bersamaan tidak sama-sama berhasil. */
+    /** Ambil order: atomik, sekaligus mencatat waktu respons dari order masuk ke pickup. */
     public function ambil(Monitoring $monitoring)
     {
+        $sekarang = now();
+        $patokan = $monitoring->waktuOrderMasuk();
+        $responDetik = $patokan ? max(0, (int) round($patokan->diffInSeconds($sekarang, false))) : null;
+
         $berhasil = Monitoring::whereKey($monitoring->getKey())->whereNull('diambil_oleh')
-            ->update(['diambil_oleh' => Auth::id(), 'diambil_pada' => now()]);
+            ->update([
+                'diambil_oleh'        => Auth::id(),
+                'diambil_pada'        => $sekarang,
+                'respon_pickup_detik' => $responDetik,
+            ]);
 
         if (! $berhasil) {
             return back()->with('error', "Order {$monitoring->wonum} sudah diambil HD lain.");
         }
 
-        return back()->with('sukses', "Order {$monitoring->wonum} diambil. Kirim ke teknisi lewat tab Tugas Saya.");
+        $infoRespon = $responDetik !== null ? ' (respon: ' . Monitoring::formatDetik($responDetik) . ')' : '';
+
+        return back()->with('sukses', "Order {$monitoring->wonum} diambil{$infoRespon}. Kirim ke teknisi lewat tab Tugas Saya.");
     }
 }
