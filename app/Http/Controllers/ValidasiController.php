@@ -42,16 +42,36 @@ class ValidasiController extends Controller
 
     public function setujui(Monitoring $monitoring)
     {
-        // Ada kendala: BATAL menutup order; kendala lain dicatat sebagai KENDALA (diteruskan di tahap berikutnya).
+        // Ada kendala: BATAL menutup order; kendala lain dicatat sebagai KENDALA lalu menunggu verifikasi Corlap.
         $status = match ($monitoring->kendala_jenis) {
             null    => 'COMPWORK',
             'BATAL' => 'CANCLWORK',
             default => 'KENDALA',
         };
 
-        return $this->putuskan($monitoring, [
-            'tahap' => 'selesai', 'status' => $status, 'catatan_validasi' => null,
-        ], $status === 'COMPWORK' ? "Order {$monitoring->wonum} disetujui dan selesai." : "Order {$monitoring->wonum} dicatat sebagai {$monitoring->kendala_jenis}.");
+        $perubahan = [
+            'tahap'            => 'selesai',
+            'status'           => $status,
+            'catatan_validasi' => null,
+        ];
+
+        if ($status === 'KENDALA') {
+            $perubahan += [
+                'corlap_status'      => 'menunggu',
+                'corlap_catatan'     => null,
+                'corlap_oleh'        => null,
+                'corlap_pada'        => null,
+                'diteruskan_ke_tsel' => false,
+            ];
+        }
+
+        $pesan = match ($status) {
+            'COMPWORK'  => "Order {$monitoring->wonum} disetujui dan selesai.",
+            'CANCLWORK' => "Order {$monitoring->wonum} dicatat sebagai {$monitoring->kendala_jenis}.",
+            default     => "Order {$monitoring->wonum} dicatat sebagai {$monitoring->kendala_jenis} dan dikirim ke Corlap untuk verifikasi.",
+        };
+
+        return $this->putuskan($monitoring, $perubahan, $pesan);
     }
 
     public function tolak(Request $request, Monitoring $monitoring)
@@ -64,6 +84,8 @@ class ValidasiController extends Controller
         return $this->putuskan($monitoring, [
             'tahap' => 'pre', 'status' => 'CONTWORK', 'catatan_validasi' => $data['catatan_validasi'],
             'kendala_jenis' => null, 'kendala_catatan' => null, 'kendala_dinyatakan_pada' => null,
+            'corlap_status' => null, 'corlap_catatan' => null, 'corlap_oleh' => null, 'corlap_pada' => null,
+            'diteruskan_ke_tsel' => false,
         ], "Order {$monitoring->wonum} dikembalikan ke teknisi.");
     }
 

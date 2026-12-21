@@ -68,6 +68,7 @@
     .badge-tif          { background: rgba(109,147,255,.18); color: #6d93ff; }
     .badge-service_area { background: rgba(245,166,35,.18); color: #f5a623; }
     .badge-oc3          { background: rgba(245,166,35,.18); color: #f5a623; }
+    .badge-corlap       { background: rgba(168,85,247,.18); color: #c084fc; }
 
     .tombol-aksi .btn { --bs-btn-padding-y: .25rem; --bs-btn-padding-x: .6rem; font-size: .8rem; }
 </style>

@@ -31,6 +31,7 @@
     .badge-COMPWORK  { background: rgba(46,211,145,.15);  color: #2ed391; }
     .badge-WORKFAIL  { background: rgba(220,53,69,.15);   color: #ff5d6c; }
     .badge-CANCLWORK { background: rgba(108,117,125,.18); color: var(--teks-mute); }
+    .badge-KENDALA   { background: rgba(245,158,11,.20);  color: #f59e0b; }
 
     .form-control, .form-select {
         background-color: var(--bg-card) !important;
@@ -229,6 +230,11 @@
                         <td>
                             @php $st = $row->status_tampil; @endphp
                             <span class="badge-status badge-{{ $st ?? 'CANCLWORK' }}">{{ $st ?? 'UNKNOWN' }}</span>
+                            @if($row->diteruskan_ke_tsel)
+                                <span class="badge text-bg-info ms-1" title="{{ $row->corlap_catatan ?: 'Diverifikasi Corlap' }}">Eskalasi TSEL</span>
+                            @elseif($row->corlap_status === 'menunggu')
+                                <span class="badge text-bg-warning ms-1">Menunggu Corlap</span>
+                            @endif
                         </td>
                         <td style="white-space: nowrap;">
                             @if($row->tsel)

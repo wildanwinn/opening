@@ -11,6 +11,7 @@ use App\Http\Controllers\StoController;
 use App\Http\Controllers\TeknisiController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TugasController;
+use App\Http\Controllers\CorlapController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\ValidasiController;
 
@@ -41,8 +42,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/tugas/{monitoring}/foto/{slot}', [TugasController::class, 'unggahFoto'])->name('tugas.foto.unggah');
     });
 
-    // Foto evident: teknisi (tugasnya sendiri) serta admin/HD untuk validasi; haknya dicek di controller
-    Route::get('/foto/{foto}', [TugasController::class, 'foto'])->middleware('role:admin,hd,teknisi')->name('foto.tampil');
+    // Foto evident: teknisi (tugasnya sendiri), admin/HD (validasi), dan corlap (verifikasi kendala); haknya dicek di controller
+    Route::get('/foto/{foto}', [TugasController::class, 'foto'])->middleware('role:admin,hd,teknisi,corlap')->name('foto.tampil');
 
     // Semua role boleh lihat data
     Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
@@ -65,6 +66,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/validasi/{monitoring}', [ValidasiController::class, 'show'])->name('validasi.show');
         Route::post('/validasi/{monitoring}/setujui', [ValidasiController::class, 'setujui'])->name('validasi.setujui');
         Route::post('/validasi/{monitoring}/tolak', [ValidasiController::class, 'tolak'])->name('validasi.tolak');
+    });
+
+    // Corlap & Admin memverifikasi order kendala -> jika valid diteruskan ke TSEL
+    Route::middleware('role:admin,corlap')->group(function () {
+        Route::get('/corlap', [CorlapController::class, 'index'])->name('corlap.index');
+        Route::get('/corlap/{monitoring}', [CorlapController::class, 'show'])->name('corlap.show');
+        Route::post('/corlap/{monitoring}/verifikasi', [CorlapController::class, 'verifikasi'])->name('corlap.verifikasi');
+        Route::post('/corlap/{monitoring}/tolak', [CorlapController::class, 'tolak'])->name('corlap.tolak');
     });
 
     // Khusus admin

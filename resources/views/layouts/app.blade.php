@@ -271,6 +271,13 @@
                         </a>
                     </li>
                 @endif
+                @if(in_array(auth()->user()->role, ['admin', 'corlap'], true))
+                    <li>
+                        <a href="{{ route('corlap.index') }}" class="{{ request()->routeIs('corlap.*') ? 'active' : '' }}">
+                            <i class="bi bi-shield-check"></i> <span>Verifikasi Kendala</span>
+                        </a>
+                    </li>
+                @endif
             </ul>
 
             @if(auth()->user()->isAdmin())

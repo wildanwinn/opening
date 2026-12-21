@@ -62,6 +62,7 @@
                             'tif'          => 'TIF',
                             'service_area' => 'Service Area',
                             'oc3'          => 'OC3',
+                            'corlap'       => 'Corlap',
                         ] as $nilai => $label)
                             <option value="{{ $nilai }}" @selected(old('role', $user->role) === $nilai)>{{ $label }}</option>
                         @endforeach

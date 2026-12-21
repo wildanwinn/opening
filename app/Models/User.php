@@ -36,4 +36,7 @@ class User extends Authenticatable
     public function isAdmin()   { return $this->role === 'admin'; }
     public function isHd()      { return $this->role === 'hd'; }
     public function isTeknisi() { return $this->role === 'teknisi'; }
+    public function isOc3()     { return $this->role === 'oc3'; }
+    public function isTsel()    { return $this->role === 'tsel'; }
+    public function isCorlap()  { return $this->role === 'corlap'; }
 }
