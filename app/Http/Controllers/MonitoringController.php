@@ -89,8 +89,8 @@ class MonitoringController extends Controller
 
         $statusBima = BimaOrder::query()->whereNotNull('status')->distinct()->orderBy('status')->pluck('status')->all();
         $daftarStatus = [];
-        foreach (array_unique(array_merge($statusBima, array_keys(self::DAFTAR_STATUS))) as $k) {
-            $daftarStatus[$k] = self::DAFTAR_STATUS[$k] ?? $k;
+        foreach (array_unique(array_merge($statusBima, array_keys(self::DAFTAR_STATUS), ['KENDALA'])) as $k) {
+            $daftarStatus[$k] = self::DAFTAR_STATUS[$k] ?? ($k === 'KENDALA' ? 'Kendala' : $k);
         }
 
         $totalCocokOdp = Monitoring::query()->untukUser($user)->whereNotNull('odp_id')->count();

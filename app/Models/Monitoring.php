@@ -9,11 +9,13 @@ class Monitoring extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'diambil_pada' => 'datetime',
-        'divalidasi_pada' => 'datetime',
-        'datecreated' => 'datetime',
-        'tgl_manja'   => 'datetime',
-        'statusdate'  => 'datetime',
+        'diambil_pada'       => 'datetime',
+        'divalidasi_pada'    => 'datetime',
+        'corlap_pada'        => 'datetime',
+        'diteruskan_ke_tsel' => 'boolean',
+        'datecreated'        => 'datetime',
+        'tgl_manja'          => 'datetime',
+        'statusdate'         => 'datetime',
     ];
 
     public function stoRelasi()
@@ -112,6 +114,23 @@ class Monitoring extends Model
         return $this->tahap === 'jalan' ? 'pre' : $this->tahap;
     }
 
+    /** Order ini berstatus kendala (untuk filter OC3 dan akses verifikasi Corlap). */
+    public function adalahKendala(): bool
+    {
+        return $this->status === 'KENDALA' || filled($this->kendala_jenis) || filled($this->corlap_status);
+    }
+
+    /** Yang boleh memverifikasi kendala dan melihat fotonya: admin atau corlap pada order kendala. */
+    public function bisaDiverifikasiCorlap(User $user): bool
+    {
+        return ($user->isAdmin() || $user->isCorlap()) && $this->adalahKendala();
+    }
+
+    public function corlapVerifikator()
+    {
+        return $this->belongsTo(User::class, 'corlap_oleh');
+    }
+
     /** Yang boleh memeriksa laporan dan melihat fotonya: admin, atau HD yang mengambil order ini. */
     public function bisaDivalidasi(User $user): bool
     {
@@ -172,8 +191,19 @@ class Monitoring extends Model
 
     public function scopeUntukUser($query, $user)
     {
+        if ($user->role === 'oc3') {
+            return $query->where(function ($q) {
+                $q->where('monitorings.status', 'KENDALA')
+                  ->orWhereNotNull('monitorings.kendala_jenis')
+                  ->orWhereHas('bima', fn ($b) => $b->where('status', 'KENDALA'));
+            });
+        }
+
         if ($user->role === 'tsel') {
-            return $query->whereNull('diambil_oleh'); // order yang sudah diambil HD tidak terlihat oleh TSEL
+            return $query->where(function ($q) {
+                $q->whereNull('monitorings.diambil_oleh')
+                  ->orWhere('monitorings.diteruskan_ke_tsel', true);
+            });
         }
 
         if (! $user->isTeknisi()) {

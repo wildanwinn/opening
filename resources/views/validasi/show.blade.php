@@ -70,7 +70,7 @@
 
             <div class="kotak p-4 rounded-4 shadow-sm">
                 <h6 class="fw-bold mb-3">Keputusan</h6>
-                <form method="POST" action="{{ route('validasi.setujui', $m) }}" onsubmit="return confirm('{{ $m->kendala_jenis === 'BATAL' ? 'Setujui pembatalan order ini?' : ($m->kendala_jenis ? 'Terima kendala dan tutup tugas teknisi?' : 'Setujui dan selesaikan order ini?') }}')">
+                <form method="POST" action="{{ route('validasi.setujui', $m) }}" onsubmit="return confirm('{{ $m->kendala_jenis === 'BATAL' ? 'Setujui pembatalan order ini?' : ($m->kendala_jenis ? 'Terima kendala dan kirim ke Corlap untuk verifikasi?' : 'Setujui dan selesaikan order ini?') }}')">
                     @csrf
                     <button class="btn btn-success w-100"><i class="bi bi-check2-circle"></i> {{ $m->kendala_jenis === 'BATAL' ? 'Setujui pembatalan' : ($m->kendala_jenis ? 'Terima kendala' : 'Setujui') }}</button>
                 </form>

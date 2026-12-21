@@ -311,7 +311,8 @@ class TugasController extends Controller
         if ($user->isTeknisi()) {
             Monitoring::ditugaskanKe($user)->findOrFail($foto->monitoring_id);
         } else {
-            abort_unless(Monitoring::findOrFail($foto->monitoring_id)->bisaDivalidasi($user), 403);
+            $order = Monitoring::findOrFail($foto->monitoring_id);
+            abort_unless($order->bisaDivalidasi($user) || $order->bisaDiverifikasiCorlap($user), 403);
         }
 
         $berkas = $this->penyimpanan->ambil($foto->path);
