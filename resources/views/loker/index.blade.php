@@ -37,7 +37,7 @@
             <table class="tabel-data">
                 <thead><tr>
                     <th>WONUM</th><th>SC</th><th>STO</th><th>ODP</th><th>Pelanggan</th><th>Status</th>
-                    <th>{{ $tab === 'saya' ? 'Diambil' : '' }}</th><th></th>
+                    @if($tab === 'saya')<th>Teknisi</th><th>Diambil</th>@else<th></th>@endif<th></th>
                 </tr></thead>
                 <tbody>
                 @forelse($rows as $r)
@@ -48,19 +48,32 @@
                         <td>{{ $r->odp_name ?? '-' }}</td>
                         <td>{{ $r->customer_name ?? '-' }}</td>
                         <td>{{ $r->bima->status ?? $r->status ?? '-' }}</td>
-                        <td>{{ $tab === 'saya' ? $r->diambil_pada?->timezone('Asia/Jakarta')->format('d/m H:i') : '' }}</td>
-                        <td class="text-end">
+                        @if($tab === 'saya')
+                            <td>{{ $r->chief_name ? strtoupper($r->chief_name) : '-' }}</td>
+                            <td>{{ $r->diambil_pada?->timezone('Asia/Jakarta')->format('d/m H:i') }}</td>
+                        @else
+                            <td></td>
+                        @endif
+                        <td class="text-end" style="white-space: nowrap;">
                             @if($tab === 'loker')
                                 <form method="POST" action="{{ route('loker.ambil', $r) }}">@csrf
                                     <button class="btn btn-danger btn-sm"><i class="bi bi-hand-index"></i> Ambil</button>
                                 </form>
                             @else
-                                <a href="{{ route('monitoring.index', ['cari' => $r->wonum]) }}" class="btn btn-outline-secondary btn-sm">Buka &amp; Send</a>
+                                <button type="button" class="btn btn-danger btn-sm"
+                                        @disabled($r->tahap !== null || ! $r->bisaDikirim())
+                                        title="{{ ! $r->bisaDikirim() ? 'Belum ada ODP, tidak bisa dikirim' : ($r->tahap !== null ? 'Sudah dikerjakan teknisi' : ($r->chief_name ? 'Kirim ulang ke teknisi lain' : 'Kirim tugas ke teknisi')) }}"
+                                        data-send-url="{{ route('monitoring.assign', $r) }}"
+                                        data-send-wo="{{ $r->wonum }}" data-send-sto="{{ $r->sto }}"
+                                        data-send-nama="{{ $r->chief_name }}">
+                                    <i class="bi bi-send"></i> Send
+                                </button>
+                                <a href="{{ route('monitoring.index', ['cari' => $r->wonum]) }}" class="btn btn-outline-secondary btn-sm" title="Buka di Data Monitoring">Detail</a>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center py-4" style="color: var(--teks-mute);">{{ $tab === 'saya' ? 'Belum ada tugas yang kamu ambil.' : 'Loker kosong.' }}</td></tr>
+                    <tr><td colspan="{{ $tab === 'saya' ? 9 : 8 }}" class="text-center py-4" style="color: var(--teks-mute);">{{ $tab === 'saya' ? 'Belum ada tugas yang kamu ambil.' : 'Loker kosong.' }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -68,4 +81,7 @@
         <div class="mt-3">{{ $rows->links() }}</div>
     </div>
 </div>
+@if($tab === 'saya')
+    @include('partials.modal-send', ['daftarTeknisi' => $daftarTeknisi])
+@endif
 @endsection

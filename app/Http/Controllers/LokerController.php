@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Monitoring;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -30,8 +31,11 @@ class LokerController extends Controller
 
         $jumlahLoker = Monitoring::aktif()->whereNull('diambil_oleh')->count();
         $jumlahSaya = Monitoring::aktif()->where('diambil_oleh', Auth::id())->count();
+        $daftarTeknisi = $tab === 'saya'
+            ? User::where('role', 'teknisi')->with('sto')->orderBy('nama')->get()
+            : collect();
 
-        return view('loker.index', compact('rows', 'tab', 'jumlahLoker', 'jumlahSaya'));
+        return view('loker.index', compact('rows', 'tab', 'jumlahLoker', 'jumlahSaya', 'daftarTeknisi'));
     }
 
     /** Ambil order: atomik, supaya dua HD yang menekan bersamaan tidak sama-sama berhasil. */

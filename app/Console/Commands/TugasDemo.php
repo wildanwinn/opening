@@ -36,7 +36,7 @@ class TugasDemo extends Command
 
         foreach ($daftar as $m) {
             $m->update([
-                'chief_code' => filled($user->kode_teknisi) ? $user->kode_teknisi : $m->chief_code,
+                'chief_code' => filled($user->kode_teknisi) ? $user->kode_teknisi : $user->nik,
                 'chief_name' => $user->nama,
                 'tahap'      => null,
             ]);

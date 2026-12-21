@@ -208,4 +208,57 @@ class TugasTeknisiTest extends TestCase
         $this->actingAs(User::create(['nik' => '99', 'nama' => 'Admin', 'password' => 'x', 'role' => 'admin']))
             ->get('/dashboard')->assertOk()->assertSee('loadingOverlay', false);
     }
+
+    public function test_teknisi_ber_sto_hanya_melihat_tugas_yang_sudah_di_send_ke_dirinya(): void
+    {
+        $sto = \App\Models\Sto::create(['kode_sto' => 'TEG', 'nama_sto' => 'Tegal', 'wilayah' => 'Tegal']);
+        $hd = User::create(['nik' => '1', 'nama' => 'HD Satu', 'password' => 'x', 'role' => 'hd']);
+        $t1 = User::create(['nik' => '2', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi', 'sto_id' => $sto->id]);
+        $t2 = User::create(['nik' => '3', 'nama' => 'Budi', 'kode_teknisi' => 'T02', 'password' => 'x', 'role' => 'teknisi', 'sto_id' => $sto->id]);
+
+        $belumSend = Monitoring::create(['wonum' => 'WO-UNSENT', 'sto' => 'TEG', 'odp_name' => 'ODP-UNSENT', 'diambil_oleh' => $hd->id]);
+        $milikT2   = Monitoring::create(['wonum' => 'WO-T2', 'sto' => 'TEG', 'odp_name' => 'ODP-T2', 'chief_code' => 'T02', 'chief_name' => 'Budi']);
+
+        // Belum di-Send ke T01 -> tidak tampil di /tugas maupun /tugas/data, tidak bisa dimulai
+        $this->actingAs($t1)->get('/tugas')->assertOk()->assertDontSee('WO-UNSENT')->assertDontSee('WO-T2');
+        $this->actingAs($t1)->getJson('/tugas/data')->assertOk()->assertJsonPath('tugas', [])->assertJsonPath('stat.belum', 0);
+        $this->actingAs($t1)->post("/tugas/{$belumSend->id}/mulai")->assertNotFound();
+        $this->actingAs($t1)->post("/tugas/{$milikT2->id}/mulai")->assertNotFound();
+
+        // Setelah HD Send -> langsung muncul di endpoint realtime /tugas/data dan /tugas
+        $this->actingAs($hd)->post(route('monitoring.assign', $belumSend), ['teknisi_id' => $t1->id])->assertSessionHas('sukses');
+
+        $this->actingAs($t1)->getJson('/tugas/data')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('stat.belum', 1)
+            ->assertJsonPath('tugas.0.wonum', 'WO-UNSENT')
+            ->assertJsonPath('tugas.0.odp_name', 'ODP-UNSENT');
+
+        // Auto-resume juga tidak membuka tugas milik teknisi lain
+        $milikT2->update(['tahap' => 'pre', 'status' => 'CONTWORK']);
+        $this->actingAs($t1)->get('/dashboard')->assertRedirect('/tugas');
+        $this->actingAs($t2)->get('/dashboard')->assertRedirect("/tugas/{$milikT2->id}/pre");
+    }
+
+    public function test_endpoint_tugas_data_filter_pencarian_dan_tolak_non_teknisi(): void
+    {
+        $hd = User::create(['nik' => '1', 'nama' => 'HD', 'password' => 'x', 'role' => 'hd']);
+        $t = User::create(['nik' => '24040072', 'nama' => 'riskii', 'password' => 'x', 'role' => 'teknisi']);
+        $m1 = Monitoring::create(['wonum' => 'WO-A1', 'sto' => 'TEG', 'odp_name' => 'ODP-A1', 'diambil_oleh' => $hd->id]);
+        $m2 = Monitoring::create(['wonum' => 'WO-B2', 'sto' => 'TEG', 'odp_name' => 'ODP-B2', 'diambil_oleh' => $hd->id]);
+        // Nama sama tetapi chief_code milik orang lain tidak boleh muncul
+        Monitoring::create(['wonum' => 'WO-LAIN', 'sto' => 'TEG', 'odp_name' => 'ODP-L', 'chief_code' => 'KODE-LAIN', 'chief_name' => 'riskii']);
+
+        $this->actingAs($hd)->post(route('monitoring.assign', $m1), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
+        $this->actingAs($hd)->post(route('monitoring.assign', $m2), ['teknisi_id' => $t->id])->assertSessionHas('sukses');
+
+        $this->actingAs($t)->getJson('/tugas/data?q=ODP-A1')
+            ->assertOk()
+            ->assertJsonCount(1, 'tugas')
+            ->assertJsonPath('tugas.0.wonum', 'WO-A1')
+            ->assertJsonPath('stat.belum', 2);
+
+        $this->actingAs($hd)->getJson('/tugas/data')->assertForbidden();
+    }
 }

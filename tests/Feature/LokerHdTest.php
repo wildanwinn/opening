@@ -73,4 +73,27 @@ class LokerHdTest extends TestCase
         $this->assertSame(['WO-BEBAS'], Monitoring::untukUser($tsel)->pluck('wonum')->all());
         $this->actingAs($tek)->get(route('loker.index'))->assertForbidden();
     }
+
+    public function test_tab_tugas_saya_memiliki_tombol_send_langsung(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $tek = User::create(['nik' => '3', 'nama' => 'Dedi', 'kode_teknisi' => 'T01', 'password' => 'x', 'role' => 'teknisi']);
+        $siap = Monitoring::create(['wonum' => 'WO-SIAP', 'odp_name' => 'ODP-1', 'diambil_oleh' => $hd->id, 'diambil_pada' => now()]);
+        Monitoring::create(['wonum' => 'WO-NO-ODP', 'scorderno' => 'AOi999', 'diambil_oleh' => $hd->id, 'diambil_pada' => now()]);
+
+        $this->actingAs($hd)->get(route('loker.index', ['tab' => 'saya']))
+            ->assertOk()
+            ->assertSee('id="modalSend"', false)
+            ->assertSee(route('monitoring.assign', $siap), false)
+            ->assertSee('Dedi')
+            ->assertSee('Belum ada ODP, tidak bisa dikirim');
+
+        $this->actingAs($hd)->from(route('loker.index', ['tab' => 'saya']))
+            ->post(route('monitoring.assign', $siap), ['teknisi_id' => $tek->id])
+            ->assertRedirect(route('loker.index', ['tab' => 'saya']))
+            ->assertSessionHas('sukses');
+
+        $this->assertSame('T01', $siap->fresh()->chief_code);
+        $this->actingAs($hd)->get(route('loker.index', ['tab' => 'saya']))->assertSee('DEDI');
+    }
 }

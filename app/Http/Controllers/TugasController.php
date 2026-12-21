@@ -6,6 +6,7 @@ use App\Models\LaporanTeknisi;
 use App\Models\Material;
 use App\Models\Monitoring;
 use App\Models\PekerjaanFoto;
+use App\Models\User;
 use App\Services\Foto\PenyimpananFoto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +25,7 @@ class TugasController extends Controller
 
     private function ambil(int|string $id): Monitoring
     {
-        return Monitoring::untukUser(Auth::user())->with('odp')->findOrFail($id);
+        return Monitoring::ditugaskanKe(Auth::user())->with('odp')->findOrFail($id);
     }
 
     private function catat(Monitoring $m, string $status, string $tahap): void
@@ -44,13 +45,12 @@ class TugasController extends Controller
         };
     }
 
-    public function index(Request $request)
+    /** Ambil daftar tugas yang sudah di-Send ke teknisi + ringkasan statistik. */
+    private function ambilDataTugas(User $user, string $q = ''): array
     {
-        $q = trim((string) $request->query('q'));
-
-        $tugas = Monitoring::untukUser(Auth::user())
+        $tugas = Monitoring::ditugaskanKe($user)
             ->where(fn ($w) => $w->whereNull('tahap')->orWhere('tahap', '!=', 'selesai'))
-            ->where(fn ($w) => $w->whereNull('status')->orWhere('status', '!=', 'COMPWORK'))
+            ->where(fn ($w) => $w->whereNull('status')->orWhereNotIn('status', Monitoring::STATUS_TUTUP))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
                 ->where('odp_name', 'like', "%$q%")->orWhere('wonum', 'like', "%$q%")
                 ->orWhere('customer_name', 'like', "%$q%")))
@@ -61,14 +61,60 @@ class TugasController extends Controller
 
         $aktif = $tugas->first(fn ($t) => in_array($t->tahap, Monitoring::TAHAP_BERJALAN, true));
 
-        $dasar = Monitoring::untukUser(Auth::user());
+        $dasar = Monitoring::ditugaskanKe($user);
         $stat  = [
-            'belum'   => (clone $dasar)->whereNull('tahap')->where(fn ($w) => $w->whereNull('status')->orWhere('status', '!=', 'COMPWORK'))->count(),
+            'belum'   => (clone $dasar)->whereNull('tahap')->where(fn ($w) => $w->whereNull('status')->orWhereNotIn('status', Monitoring::STATUS_TUTUP))->count(),
             'jalan'   => (clone $dasar)->whereIn('tahap', Monitoring::TAHAP_BERJALAN)->count(),
-            'selesai' => (clone $dasar)->where('status', 'COMPWORK')->whereDate('statusdate', today())->count(),
+            'selesai' => (clone $dasar)->whereIn('status', ['COMPWORK', 'COMPLETE'])->whereDate('statusdate', today())->count(),
         ];
 
-        return view('tugas.index', compact('tugas', 'aktif', 'q', 'stat'));
+        return compact('tugas', 'aktif', 'stat');
+    }
+
+    private function ringkasTugas(Monitoring $t): array
+    {
+        $ruteLanjut = match ($t->tahap_alur) {
+            'lokasi'   => route('tugas.lokasi', $t),
+            'pre'      => route('tugas.pre', $t),
+            'validasi' => route('tugas.validasi', $t),
+            default    => route('tugas.lokasi', $t),
+        };
+
+        return [
+            'id'               => $t->id,
+            'wonum'            => $t->wonum,
+            'sto'              => $t->sto,
+            'odp_name'         => $t->odp_name,
+            'customer_name'    => $t->customer_name,
+            'customer_singkat' => $t->customer_name ? Str::limit($t->customer_name, 18) : null,
+            'tahap'            => $t->tahap,
+            'tahap_alur'       => $t->tahap_alur,
+            'catatan_validasi' => $t->catatan_validasi,
+            'url_lokasi'       => route('tugas.lokasi', $t),
+            'url_mulai'        => route('tugas.mulai', $t),
+            'url_lanjut'       => $ruteLanjut,
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $q = trim((string) $request->query('q'));
+
+        return view('tugas.index', $this->ambilDataTugas(Auth::user(), $q) + ['q' => $q]);
+    }
+
+    /** Polling ringan agar tugas baru yang di-Send HD langsung muncul tanpa refresh manual. */
+    public function data(Request $request)
+    {
+        $q    = trim((string) $request->query('q'));
+        $data = $this->ambilDataTugas(Auth::user(), $q);
+
+        return response()->json([
+            'now'   => now()->timestamp,
+            'stat'  => $data['stat'],
+            'aktif' => $data['aktif'] ? $this->ringkasTugas($data['aktif']) : null,
+            'tugas' => $data['tugas']->map(fn (Monitoring $t) => $this->ringkasTugas($t))->values(),
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function mulai(Monitoring $monitoring)
@@ -263,7 +309,7 @@ class TugasController extends Controller
     {
         $user = Auth::user();
         if ($user->isTeknisi()) {
-            Monitoring::untukUser($user)->findOrFail($foto->monitoring_id);
+            Monitoring::ditugaskanKe($user)->findOrFail($foto->monitoring_id);
         } else {
             abort_unless(Monitoring::findOrFail($foto->monitoring_id)->bisaDivalidasi($user), 403);
         }

@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     // Tampilan mobile teknisi: Mulai -> Lokasi -> Pre -> Validasi -> Selesai
     Route::middleware('role:teknisi')->group(function () {
         Route::get('/tugas', [TugasController::class, 'index'])->name('tugas.index');
+        Route::get('/tugas/data', [TugasController::class, 'data'])->name('tugas.data');
         Route::post('/tugas/{monitoring}/mulai', [TugasController::class, 'mulai'])->name('tugas.mulai');
         Route::get('/tugas/{monitoring}/pre', [TugasController::class, 'pre'])->name('tugas.pre');
         Route::post('/tugas/{monitoring}/pre', [TugasController::class, 'simpanPre'])->name('tugas.pre.simpan');
