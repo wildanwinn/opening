@@ -134,10 +134,25 @@ class Monitoring extends Model
         return $this->belongsTo(User::class, 'diambil_oleh');
     }
 
+    /** Order yang sudah di-Send / ditugaskan ke teknisi ini (berlaku walau teknisi punya STO). */
+    public function scopeDitugaskanKe($query, User $user)
+    {
+        return $query->where(function ($q) use ($user) {
+            if (! blank($user->kode_teknisi)) {
+                $q->where('chief_code', $user->kode_teknisi);
+            } else {
+                $q->where('chief_code', $user->nik)
+                  ->orWhere(fn ($x) => $x->whereNull('chief_code')->where('chief_name', $user->nama));
+            }
+        });
+    }
+
     /** Tugas yang sedang berjalan milik user (diprioritaskan: pre/jalan -> lokasi -> validasi). */
     public static function tugasAktifUntuk(User $user): ?self
     {
-        return self::untukUser($user)
+        $query = $user->isTeknisi() ? self::ditugaskanKe($user) : self::untukUser($user);
+
+        return $query
             ->whereIn('tahap', self::TAHAP_BERJALAN)
             ->where(fn ($w) => $w->whereNull('status')->orWhereNotIn('status', ['COMPWORK', 'COMPLETE', 'CANCLWORK']))
             ->orderByRaw("CASE tahap WHEN 'pre' THEN 0 WHEN 'jalan' THEN 0 WHEN 'lokasi' THEN 1 WHEN 'validasi' THEN 2 ELSE 3 END")
