@@ -50,7 +50,12 @@
                         <td>{{ $r->bima->status ?? $r->status ?? '-' }}</td>
                         @if($tab === 'saya')
                             <td>{{ $r->chief_name ? strtoupper($r->chief_name) : '-' }}</td>
-                            <td>{{ $r->diambil_pada?->timezone('Asia/Jakarta')->format('d/m H:i') }}</td>
+                            <td>
+                                {{ $r->diambil_pada?->timezone('Asia/Jakarta')->format('d/m H:i') }}
+                                @if($r->respon_pickup_detik !== null)
+                                    <div style="font-size:.74rem; color: var(--teks-mute);">Respon: {{ \App\Models\Monitoring::formatDetik($r->respon_pickup_detik) }}</div>
+                                @endif
+                            </td>
                         @else
                             <td></td>
                         @endif

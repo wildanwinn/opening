@@ -9,7 +9,10 @@ class Monitoring extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'order_masuk_pada'   => 'datetime',
         'diambil_pada'       => 'datetime',
+        'dikirim_pada'       => 'datetime',
+        'mulai_pada'         => 'datetime',
         'divalidasi_pada'    => 'datetime',
         'corlap_pada'        => 'datetime',
         'diteruskan_ke_tsel' => 'boolean',
@@ -112,6 +115,34 @@ class Monitoring extends Model
     public function getTahapAlurAttribute(): ?string
     {
         return $this->tahap === 'jalan' ? 'pre' : $this->tahap;
+    }
+
+    /** Patokan waktu order masuk untuk menghitung responsivitas HD. */
+    public function waktuOrderMasuk(): ?\Carbon\CarbonInterface
+    {
+        return $this->order_masuk_pada ?? $this->datecreated ?? $this->created_at;
+    }
+
+    /** Format durasi detik agar mudah dibaca (mis. "45 dtk", "2 mnt 10 dtk", "1 j 5 mnt"). */
+    public static function formatDetik(?int $detik): string
+    {
+        if ($detik === null) {
+            return '-';
+        }
+        $detik = max(0, $detik);
+        if ($detik < 60) {
+            return $detik . ' dtk';
+        }
+        $menit = intdiv($detik, 60);
+        if ($menit < 60) {
+            $sisa = $detik % 60;
+
+            return $sisa > 0 ? "{$menit} mnt {$sisa} dtk" : "{$menit} mnt";
+        }
+        $jam = intdiv($menit, 60);
+        $sisaMenit = $menit % 60;
+
+        return $sisaMenit > 0 ? "{$jam} j {$sisaMenit} mnt" : "{$jam} j";
     }
 
     /** Order ini berstatus kendala (untuk filter OC3 dan akses verifikasi Corlap). */

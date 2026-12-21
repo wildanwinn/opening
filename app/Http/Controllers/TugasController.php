@@ -121,7 +121,12 @@ class TugasController extends Controller
     {
         $m = $this->ambil($monitoring->id);
         if ($m->tahap === null) {
-            $this->catat($m, 'STARTWORK', 'lokasi');
+            $m->update([
+                'status'     => 'STARTWORK',
+                'tahap'      => 'lokasi',
+                'statusdate' => now(),
+                'mulai_pada' => $m->mulai_pada ?? now(),
+            ]);
         }
 
         return $this->keTahap($m);

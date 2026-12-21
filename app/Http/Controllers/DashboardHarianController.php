@@ -78,11 +78,80 @@ class DashboardHarianController extends Controller
             'ts'     => $o->statusdate->timestamp,
         ])->values();
 
+        // Rekap pickup & responsivitas HD hari ini (disembunyikan untuk teknisi/oc3).
+        $hdRekap = [];
+        $hdRingkas = ['top_hd' => null, 'top_pickup' => 0, 'total_pickup' => 0, 'rata_pickup_detik' => null];
+
+        if (! $user->isTeknisi() && ! $user->isOc3()) {
+            $pickupHariIni = Monitoring::query()
+                ->whereNotNull('diambil_oleh')
+                ->whereDate('diambil_pada', today())
+                ->selectRaw('diambil_oleh, COUNT(*) as total_pickup, AVG(respon_pickup_detik) as avg_pickup')
+                ->groupBy('diambil_oleh')
+                ->get()
+                ->keyBy('diambil_oleh');
+
+            $kirimHariIni = Monitoring::query()
+                ->whereNotNull('diambil_oleh')
+                ->whereDate('dikirim_pada', today())
+                ->selectRaw('diambil_oleh, COUNT(*) as total_kirim, AVG(respon_kirim_detik) as avg_kirim')
+                ->groupBy('diambil_oleh')
+                ->get()
+                ->keyBy('diambil_oleh');
+
+            $userIds = $pickupHariIni->keys()->merge($kirimHariIni->keys())->unique()->values();
+            $hdUsers = User::where('role', 'hd')
+                ->when($userIds->isNotEmpty(), fn ($q) => $q->orWhereIn('id', $userIds))
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'role']);
+
+            $hdRekap = $hdUsers->map(function ($hd) use ($pickupHariIni, $kirimHariIni) {
+                $p = $pickupHariIni->get($hd->id);
+                $k = $kirimHariIni->get($hd->id);
+
+                return [
+                    'id'                => $hd->id,
+                    'nama'              => $hd->nama,
+                    'pickup_hari_ini'   => (int) ($p->total_pickup ?? 0),
+                    'kirim_hari_ini'    => (int) ($k->total_kirim ?? 0),
+                    'rata_pickup_detik' => $p && $p->avg_pickup !== null ? (int) round((float) $p->avg_pickup) : null,
+                    'rata_kirim_detik'  => $k && $k->avg_kirim !== null ? (int) round((float) $k->avg_kirim) : null,
+                ];
+            })->sort(function ($a, $b) {
+                if ($a['pickup_hari_ini'] !== $b['pickup_hari_ini']) {
+                    return $b['pickup_hari_ini'] <=> $a['pickup_hari_ini'];
+                }
+                $ra = $a['rata_pickup_detik'] ?? PHP_INT_MAX;
+                $rb = $b['rata_pickup_detik'] ?? PHP_INT_MAX;
+                if ($ra !== $rb) {
+                    return $ra <=> $rb;
+                }
+
+                return strcmp($a['nama'], $b['nama']);
+            })->values()->all();
+
+            $rataSemua = Monitoring::query()
+                ->whereNotNull('diambil_oleh')
+                ->whereDate('diambil_pada', today())
+                ->whereNotNull('respon_pickup_detik')
+                ->avg('respon_pickup_detik');
+
+            $top = $hdRekap[0] ?? null;
+            $hdRingkas = [
+                'top_hd'            => ($top && $top['pickup_hari_ini'] > 0) ? $top['nama'] : null,
+                'top_pickup'        => $top['pickup_hari_ini'] ?? 0,
+                'total_pickup'      => array_sum(array_column($hdRekap, 'pickup_hari_ini')),
+                'rata_pickup_detik' => $rataSemua !== null ? (int) round((float) $rataSemua) : null,
+            ];
+        }
+
         return response()->json([
-            'now'     => now()->timestamp,
-            'kolom'   => $kolom,
-            'log'     => $log,
-            'ringkas' => [
+            'now'        => now()->timestamp,
+            'kolom'      => $kolom,
+            'log'        => $log,
+            'hd_rekap'   => $hdRekap,
+            'hd_ringkas' => $hdRingkas,
+            'ringkas'    => [
                 'teknisi' => $daftar->count(),
                 'bekerja' => count($kolom['STARTWORK']) + count($kolom['CONTWORK']),
                 'idle'    => count($kolom['IDLE']),
