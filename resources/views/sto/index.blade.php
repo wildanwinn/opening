@@ -1,42 +1,9 @@
 @extends('layouts.app')
 @section('judul', 'Area & STO')
 
-@push('skrip')
-<style>
-    .tabel-data { width: 100%; border-collapse: collapse; }
-    .tabel-data th {
-        text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px;
-        color: var(--teks-mute); font-weight: 600; padding: .8rem 1rem;
-        border-bottom: 1px solid var(--border);
-    }
-    .tabel-data td {
-        padding: .9rem 1rem; border-bottom: 1px solid var(--border-soft);
-        font-size: .88rem; color: var(--teks) !important;
-    }
-    .tabel-data tr:hover td { background: var(--bg-hover) !important; }
-    .tabel-data tr:last-child td { border-bottom: none; }
-    .form-control, .form-select {
-        background-color: var(--bg-card) !important;
-        border-color: var(--border) !important;
-        color: var(--teks) !important;
-    }
-    .form-control:focus, .form-select:focus {
-        border-color: var(--primary) !important;
-        box-shadow: none !important;
-        background-color: var(--bg-card) !important;
-        color: var(--teks) !important;
-    }
-    .badge-wilayah {
-        display: inline-block; font-size: .7rem; font-weight: 600;
-        padding: .3rem .7rem; border-radius: 20px;
-        background: rgba(109,147,255,.15); color: #6d93ff;
-    }
-</style>
-@endpush
-
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <h5 class="mb-0 fw-bold" style="color: var(--teks);">Area & STO</h5>

@@ -355,6 +355,78 @@ html[data-tema] .badge-CONTWORK,
 html[data-tema] .badge-KENDALA   { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
 html[data-tema] .badge-tsel      { background: color-mix(in srgb, var(--info) 13%, transparent); color: var(--info); }
 
+/* Tab garis bawah (Manajemen User, dsb.) */
+html[data-tema] .tab-user {
+    display: flex; flex-wrap: wrap; gap: .35rem;
+    margin-bottom: 1.5rem; border-bottom: 1px solid var(--border);
+}
+html[data-tema] .tab-user a {
+    padding: .6rem 1rem; font-size: .86rem; font-weight: 600; text-decoration: none;
+    color: var(--teks-mute); border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color .16s ease, border-color .16s ease;
+}
+html[data-tema] .tab-user a:hover { color: var(--teks); }
+html[data-tema] .tab-user a.aktif { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+
+/* Badge peran & wilayah (selaras token WCAG AA, tanpa ungu neon) */
+html[data-tema] .badge-role,
+html[data-tema] .badge-wilayah,
+html[data-tema] .badge-aktif,
+html[data-tema] .badge-idle {
+    display: inline-flex; align-items: center; gap: .3rem;
+    font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+    padding: .28rem .62rem; border-radius: var(--radius-sm);
+}
+html[data-tema] .badge-admin        { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--bad); }
+html[data-tema] .badge-hd           { background: color-mix(in srgb, var(--teks-mute) 14%, transparent); color: var(--teks-mute); }
+html[data-tema] .badge-teknisi,
+html[data-tema] .badge-aktif        { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--ok); }
+html[data-tema] .badge-edp,
+html[data-tema] .badge-tif,
+html[data-tema] .badge-wilayah      { background: color-mix(in srgb, var(--info) 13%, transparent); color: var(--info); }
+html[data-tema] .badge-service_area,
+html[data-tema] .badge-oc3          { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+html[data-tema] .badge-corlap       { background: var(--primary-soft); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent); }
+html[data-tema] .badge-idle         { background: color-mix(in srgb, var(--teks-mute) 14%, transparent); color: var(--teks-mute); }
+
+/* Detail laporan & foto eviden */
+html[data-tema] .kotak {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+html[data-tema] .baris-lap {
+    display: flex; justify-content: space-between; gap: 1rem;
+    padding: .5rem 0; border-bottom: 1px solid var(--border-soft); font-size: .875rem;
+}
+html[data-tema] .baris-lap span { color: var(--teks-mute); }
+html[data-tema] .baris-lap b { text-align: right; word-break: break-word; color: var(--teks); }
+html[data-tema] .foto-ev {
+    width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+    border-radius: var(--radius-md); border: 1px solid var(--border);
+}
+html[data-tema] .foto-kosong {
+    display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 4 / 3; border-radius: var(--radius-md);
+    border: 1.5px dashed var(--border); color: var(--teks-mute); font-size: .8rem;
+}
+
+/* Stat card ringkas (detail teknisi) */
+html[data-tema] .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.1rem 1.2rem; text-align: center;
+}
+html[data-tema] .stat-card .angka { font-size: 1.85rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+html[data-tema] .stat-card .label { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--teks-mute); margin-top: .2rem; }
+
+/* SweetAlert2 ikut tema light/dark */
+html[data-tema] .swal2-popup {
+    background: var(--bg-card) !important; color: var(--teks) !important;
+    border: 1px solid var(--border) !important; border-radius: var(--radius-lg) !important;
+    box-shadow: var(--shadow-pop) !important; font-family: var(--font-sans) !important;
+}
+html[data-tema] .swal2-title,
+html[data-tema] .swal2-html-container { color: var(--teks) !important; }
+
 /* Tab bersama */
 html[data-tema] .tab-pill { display: flex; flex-wrap: wrap; gap: .45rem; }
 html[data-tema] .tab-pill a {

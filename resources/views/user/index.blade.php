@@ -3,80 +3,14 @@
 
 @push('skrip')
 <style>
-    .panel-utama {
-        width: 100%;
-        overflow-x: auto;
-    }
-    .tabel-user { width: 100%; border-collapse: collapse; }
-    
-    .tabel-user th {
-        text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px;
-        color: var(--teks-mute); font-weight: 600;
-        padding: .8rem 1rem; border-bottom: 1px solid var(--border);
-    }
-    
-    .tabel-user td {
-        padding: .9rem 1rem; border-bottom: 1px solid var(--border-soft); font-size: .88rem; vertical-align: middle;
-        color: var(--teks) !important;
-    }
-
-    .tabel-user tr:hover td { 
-        background: var(--bg-hover) !important; 
-    }
-    .tabel-user tr:last-child td { border-bottom: none; }
-
-    /* Penyesuaian Kotak Pencarian agar Senada dan Gelap */
-    .form-control {
-        background-color: var(--bg-card) !important;
-        border-color: var(--border) !important;
-        color: var(--teks) !important;
-    }
-    .form-control:focus {
-        background-color: var(--bg-card) !important;
-        color: var(--teks) !important;
-        border-color: var(--primary) !important;
-        box-shadow: none !important;
-    }
-    .form-control::placeholder {
-        color: var(--teks-mute) !important;
-    }
-
-    /* --- STYLING SWEETALERT2 YANG KONTRAS & JELAS --- */
-    .swal2-popup {
-        background: #2b2320 !important; 
-        color: var(--teks) !important;
-        border: 1px solid #4a3a32 !important;
-        box-shadow: 0 15px 35px rgba(0,0,0,0.6) !important;
-    }
-    .swal2-title, 
-    .swal2-html-container {
-        color: var(--teks) !important;
-    }
-
-    .badge-role {
-        display: inline-block;
-        font-size: .7rem;
-        font-weight: 600;
-        padding: .3rem .7rem;
-        border-radius: 20px;
-    }
-    .badge-admin        { background: rgba(220,53,69,.15);  color: #ff5d6c; }
-    .badge-hd           { background: rgba(108,117,125,.18); color: var(--teks-mute); }
-    .badge-teknisi      { background: rgba(46,211,145,.15); color: #2ed391; }
-    .badge-edp          { background: rgba(109,147,255,.18); color: #6d93ff; }
-    .badge-tsel         { background: rgba(109,147,255,.18); color: #6d93ff; }
-    .badge-tif          { background: rgba(109,147,255,.18); color: #6d93ff; }
-    .badge-service_area { background: rgba(245,166,35,.18); color: #f5a623; }
-    .badge-oc3          { background: rgba(245,166,35,.18); color: #f5a623; }
-    .badge-corlap       { background: rgba(168,85,247,.18); color: #c084fc; }
-
+    .panel-utama { width: 100%; overflow-x: auto; }
     .tombol-aksi .btn { --bs-btn-padding-y: .25rem; --bs-btn-padding-x: .6rem; font-size: .8rem; }
 </style>
 @endpush
 
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="panel-utama p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
 
         @include('user._tab')
 
@@ -107,7 +41,7 @@
 
         <!-- Tabel Daftar User -->
         <div class="table-responsive">
-            <table class="tabel-user">
+            <table class="tabel-data">
                 <thead>
                     <tr>
                         <th>NIK</th>

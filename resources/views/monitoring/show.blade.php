@@ -34,10 +34,10 @@
 @endphp
 
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm mb-4" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-            <h5 class="mb-0 fw-bold" style="color: var(--teks);">
-                Detail Order <span style="font-family: monospace;">{{ $monitoring->wonum }}</span>
+            <h5 class="mb-0 fw-bold">
+                Detail Order <span class="kode-mono">{{ $monitoring->wonum }}</span>
             </h5>
             <a href="{{ url()->previous() === url()->current() ? route('monitoring.index') : url()->previous() }}"
                class="btn btn-outline-secondary btn-sm">

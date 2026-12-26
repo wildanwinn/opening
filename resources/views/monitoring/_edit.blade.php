@@ -34,7 +34,7 @@
 @endphp
 
 <div class="modal-header">
-    <h5 class="modal-title">Edit Data <span style="font-family: monospace; font-size:.9em;">{{ $monitoring->wonum }}</span></h5>
+    <h5 class="modal-title">Edit Data <span class="kode-mono">{{ $monitoring->wonum }}</span></h5>
     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 </div>
 

@@ -1,17 +1,6 @@
 @extends('layouts.app')
 @section('judul', 'Verifikasi Kendala')
 
-@push('skrip')
-<style>
-    .kotak { background: var(--bg-card); border: 1px solid var(--border); }
-    .baris-lap { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--border-soft); font-size: .88rem; }
-    .baris-lap span { color: var(--teks-mute); }
-    .baris-lap b { text-align: right; word-break: break-word; }
-    .foto-ev { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
-    .foto-kosong { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; border-radius: 12px; border: 2px dashed var(--border); color: var(--teks-mute); font-size: .8rem; }
-</style>
-@endpush
-
 @section('konten')
 @php
     $menunggu = $m->status === 'KENDALA' && ($m->corlap_status === null || $m->corlap_status === 'menunggu');
@@ -19,7 +8,7 @@
 <div class="container-fluid px-0" style="color: var(--teks);">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h5 class="mb-0 fw-bold">Verifikasi Kendala <span style="font-family: monospace;">{{ $m->wonum }}</span></h5>
+            <h5 class="mb-0 fw-bold">Verifikasi Kendala <span class="kode-mono">{{ $m->wonum }}</span></h5>
             <div style="color: var(--teks-mute); font-size: .85rem;">{{ $m->customer_name ?? '-' }} · ODP {{ $m->odp_name ?? '-' }} · Teknisi {{ $m->chief_name ?? '-' }} · HD {{ $m->pengambil?->nama ?? '-' }}</div>
         </div>
         <a href="{{ route('corlap.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
@@ -48,7 +37,7 @@
         </div>
     @endif
 
-    <div class="kotak p-4 rounded-4 shadow-sm mb-3">
+    <div class="kotak p-4 mb-3">
         <h6 class="fw-bold mb-3">Evident pekerjaan ({{ $eviden->count() }} dari {{ count(\App\Models\PekerjaanFoto::SLOT) }})</h6>
         <div class="row g-3">
             @foreach(\App\Models\PekerjaanFoto::SLOT as $slot => $label)
@@ -66,7 +55,7 @@
 
     <div class="row g-3 mb-3">
         <div class="col-12 col-lg-7">
-            <div class="kotak p-4 rounded-4 shadow-sm h-100">
+            <div class="kotak p-4 h-100">
                 <h6 class="fw-bold mb-2">Laporan</h6>
                 @foreach(\App\Models\LaporanTeknisi::KOLOM as $kol => $label)
                     <div class="baris-lap"><span>{{ $label }}</span><b>{{ $laporan?->{$kol} ?: '-' }}</b></div>
@@ -74,7 +63,7 @@
             </div>
         </div>
         <div class="col-12 col-lg-5">
-            <div class="kotak p-4 rounded-4 shadow-sm mb-3">
+            <div class="kotak p-4 mb-3">
                 <h6 class="fw-bold mb-2">Material terpakai</h6>
                 @forelse($material as $p)
                     <div class="baris-lap"><span>{{ $p->material->nama }}</span><b>{{ $p->qty }} {{ $p->material->satuan }}</b></div>
@@ -86,7 +75,7 @@
             </div>
 
             @if($menunggu)
-            <div class="kotak p-4 rounded-4 shadow-sm">
+            <div class="kotak p-4">
                 <h6 class="fw-bold mb-3">Keputusan Corlap</h6>
                 <form method="POST" action="{{ route('corlap.verifikasi', $m) }}" onsubmit="return confirm('Verifikasi kendala valid dan teruskan order ini ke TSEL?')">
                     @csrf

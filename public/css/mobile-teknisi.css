@@ -188,6 +188,12 @@ html[data-tema="dark"] .peta iframe{filter:invert(.92) hue-rotate(180deg) bright
 .unggah.kecil{margin-top:0;min-height:44px;padding:0 14px;border-radius:var(--radius-md);font-size:12.5px;flex:none}
 .slot-ev img[hidden]{display:none}
 .slot-ev.gagal .status{color:var(--merah-teks);white-space:normal;font-weight:600}
+.ev-progres{margin-top:10px;display:flex;align-items:center;gap:10px}
+.ev-bar{flex:1;height:7px;border-radius:99px;background:var(--netral);overflow:hidden}
+.ev-bar span{display:block;height:100%;border-radius:99px;background:var(--merah);transition:width .35s ease,background .25s ease}
+.ev-bar.lengkap span{background:var(--ok-fg)}
+.ev-persen{font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--muted);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.ev-persen.lengkap{color:var(--ok-fg)}
 .btn:disabled{opacity:.55;cursor:wait}
 .bawah.tumpuk{display:flex;flex-direction:column;gap:10px}
 .live-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted)}

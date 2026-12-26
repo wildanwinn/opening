@@ -1,18 +1,9 @@
 @extends('layouts.app')
 @section('judul', 'Data ODP')
 
-@push('skrip')
-<style>
-    .tabel-odp { width: 100%; border-collapse: collapse; font-size: .85rem; }
-    .tabel-odp th { background: var(--bg-hover); color: var(--teks-mute); text-align: left; padding: .6rem .8rem; font-weight: 700; }
-    .tabel-odp td { padding: .55rem .8rem; border-top: 1px solid var(--border-soft); color: var(--teks); }
-    .tabel-odp tr:hover td { background: var(--bg-hover); }
-</style>
-@endpush
-
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="panel-utama p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
                 <h5 class="mb-0 fw-bold" style="color: var(--teks);">Data ODP</h5>
@@ -59,10 +50,10 @@
                 <tbody>
                 @forelse($daftarOdp as $o)
                     <tr>
-                        <td style="font-family: monospace;">{{ $o->nama_odp }}</td>
+                        <td class="kode-mono">{{ $o->nama_odp }}</td>
                         <td>{{ $o->sto ?? '-' }}</td>
-                        <td style="font-family: monospace;">{{ $o->latitude !== null ? rtrim(rtrim($o->latitude, '0'), '.') : '-' }}</td>
-                        <td style="font-family: monospace;">{{ $o->longitude !== null ? rtrim(rtrim($o->longitude, '0'), '.') : '-' }}</td>
+                        <td class="kode-mono">{{ $o->latitude !== null ? rtrim(rtrim($o->latitude, '0'), '.') : '-' }}</td>
+                        <td class="kode-mono">{{ $o->longitude !== null ? rtrim(rtrim($o->longitude, '0'), '.') : '-' }}</td>
                         <td class="text-end">{{ $o->monitorings_count }}</td>
                         <td class="text-end" style="white-space: nowrap;">
                             <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalOdp"

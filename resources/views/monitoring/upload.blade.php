@@ -15,7 +15,7 @@
     .langkah { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1.25rem; padding: 0; list-style: none; }
     .langkah li { font-size: .8rem; font-weight: 700; padding: .3rem .85rem; border-radius: 999px;
                   background: var(--bg-hover); color: var(--teks-mute); border: 1px solid var(--border-soft); }
-    .langkah li.aktif { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .langkah li.aktif { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
     .langkah li.selesai { color: var(--ok); border-color: var(--ok); }
 
     input[type="file"] { background-color: var(--bg-app) !important; color: var(--teks) !important;
@@ -38,7 +38,7 @@
     .tab-jenis a { padding: .5rem 1.1rem; border-radius: 12px; font-size: .85rem; font-weight: 600; text-decoration: none;
                    background: var(--bg-hover); color: var(--teks-mute); border: 1px solid var(--border-soft); transition: all .2s; }
     .tab-jenis a:hover { color: var(--teks); border-color: var(--border); }
-    .tab-jenis a.aktif { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 6px 16px rgba(214,40,57,.28); }
+    .tab-jenis a.aktif { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
     .kotak-info { border-radius: 14px; padding: .8rem 1rem; background: var(--bg-hover); border: 1px solid var(--border-soft);
                   font-size: .82rem; color: var(--teks-mute); margin-bottom: 1rem; }
     .kotak-info code { color: var(--teks); background: transparent; }
@@ -51,7 +51,7 @@
 
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="panel-utama p-4 rounded-4 shadow-sm mb-4" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4 mb-4">
         <h5 class="fw-bold mb-3" style="color: var(--teks);">Upload Data</h5>
 
         <nav class="tab-jenis" aria-label="Jenis data">
