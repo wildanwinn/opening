@@ -1,20 +1,9 @@
 @extends('layouts.app')
 @section('judul', 'Session Log')
 
-@push('skrip')
-<style>
-    .tabel-data { width: 100%; border-collapse: collapse; }
-    .tabel-data th { text-align: left; font-size: .72rem; text-transform: uppercase; color: var(--teks-mute); padding: .8rem 1rem; border-bottom: 1px solid var(--border); }
-    .tabel-data td { padding: .9rem 1rem; border-bottom: 1px solid var(--border-soft); font-size: .86rem; color: var(--teks) !important; }
-    .tabel-data tr:hover td { background: var(--bg-hover) !important; }
-    .form-control { background-color: var(--bg-card) !important; border-color: var(--border) !important; color: var(--teks) !important; }
-    .form-control:focus { border-color: var(--primary) !important; box-shadow: none !important; }
-</style>
-@endpush
-
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
 
         @include('user._tab')
 
@@ -54,7 +43,7 @@
                         <td><strong>{{ $s->user_nama ? strtoupper($s->user_nama) : 'Guest' }}</strong></td>
                         <td>{{ $s->user_nik ?? '-' }}</td>
                         <td>{{ $s->user_role ? ucfirst($s->user_role) : '-' }}</td>
-                        <td style="font-family: monospace;">{{ $s->ip_address ?? '-' }}</td>
+                        <td class="kode-mono">{{ $s->ip_address ?? '-' }}</td>
                         <td>{{ $s->browser }}</td>
                         <td>{{ $s->device }}</td>
                         <td style="color: var(--teks-mute);">{{ $s->last_activity_formatted }}</td>

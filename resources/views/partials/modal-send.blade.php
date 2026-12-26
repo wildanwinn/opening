@@ -1,14 +1,14 @@
 <div class="modal fade" id="modalSend" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" id="formSend" class="modal-content" style="background: var(--bg-panel); color: var(--teks); border: 1px solid var(--border); border-radius: 18px;">
+        <form method="POST" id="formSend" class="modal-content">
             @csrf
-            <div class="modal-header" style="border-color: var(--border);">
+            <div class="modal-header">
                 <h6 class="modal-title fw-bold">Kirim tugas ke teknisi</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-2" style="font-size:.85rem; color: var(--teks-mute);">
-                    Order <strong id="sendWo" style="color: var(--teks); font-family: monospace;"></strong>
+                    Order <strong id="sendWo" class="kode-mono" style="color: var(--teks);"></strong>
                     <span id="sendSaatIni"></span>
                 </div>
                 <label for="sendTeknisi" class="form-label" style="font-size:.85rem;">Pilih teknisi</label>

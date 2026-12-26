@@ -3,38 +3,19 @@
 
 @push('skrip')
 <style>
-    .tabel-data { width: 100%; border-collapse: collapse; }
-    .tabel-data th {
-        text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px;
-        color: var(--teks-mute); font-weight: 600; padding: .8rem 1rem;
-        border-bottom: 1px solid var(--border);
-    }
-    .tabel-data td {
-        padding: .9rem 1rem; border-bottom: 1px solid var(--border-soft);
-        font-size: .88rem; color: var(--teks) !important; vertical-align: middle;
-    }
-    .tabel-data tr:hover td { background: var(--bg-hover) !important; }
-    .tabel-data tr:last-child td { border-bottom: none; }
-    .form-control, .form-select {
-        background-color: var(--bg-card) !important;
-        border-color: var(--border) !important;
-        color: var(--teks) !important;
-    }
-    .form-select:focus { border-color: var(--primary) !important; box-shadow: none !important; }
     .avatar-teknisi {
         width: 38px; height: 38px; border-radius: 50%;
-        background: linear-gradient(135deg, #4d78e0, #2547b0);
-        color: #fff; display: inline-flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: .95rem;
+        background: var(--primary-soft); color: var(--primary);
+        border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: .92rem;
     }
-    .badge-aktif { background: rgba(46,211,145,.15); color: #2ed391; font-size: .7rem; font-weight: 600; padding: .3rem .7rem; border-radius: 20px; }
-    .badge-idle  { background: rgba(108,117,125,.15); color: var(--teks-mute); font-size: .7rem; font-weight: 600; padding: .3rem .7rem; border-radius: 20px; }
 </style>
 @endpush
 
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
 
         @include('user._tab')
 
@@ -92,8 +73,8 @@
                         <td>{{ $t->kode_teknisi ?? '-' }}</td>
                         <td>{{ $t->sto->kode_sto ?? '-' }}</td>
                         <td class="text-center">{{ $t->total_order }}</td>
-                        <td class="text-center" style="color: #2ed391;">{{ $t->order_selesai }}</td>
-                        <td class="text-center" style="color: #ff5d6c;">{{ $t->order_gagal }}</td>
+                        <td class="text-center fw-semibold" style="color: var(--ok);">{{ $t->order_selesai }}</td>
+                        <td class="text-center fw-semibold" style="color: var(--bad);">{{ $t->order_gagal }}</td>
                         <td class="text-center">
                             <span class="{{ $t->sedang_aktif ? 'badge-aktif' : 'badge-idle' }}">
                                 {{ $t->sedang_aktif ? 'Aktif' : 'Idle' }}

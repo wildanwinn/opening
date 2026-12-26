@@ -6,7 +6,7 @@
         width: 0;
         height: 3px;
         z-index: 4001;
-        background: var(--primary, var(--merah, #D62839));
+        background: var(--primary, var(--merah, #C81E30));
         opacity: 0;
         pointer-events: none;
         transition: width .35s ease, opacity .2s ease;
@@ -20,7 +20,7 @@
         align-items: center;
         justify-content: center;
         padding: 1rem;
-        background: rgba(15, 11, 12, .42);
+        background: rgba(18, 14, 15, .44);
         backdrop-filter: blur(2px);
     }
     #loadingOverlay[hidden] { display: none !important; }
@@ -31,9 +31,10 @@
         padding: .9rem 1.25rem;
         border-radius: 16px;
         background: var(--bg-panel, var(--kartu, #FFFFFF));
-        color: var(--teks, #2A1D1F);
-        border: 1px solid var(--border, var(--garis, #E6DAD7));
-        box-shadow: 0 12px 32px rgba(0, 0, 0, .25);
+        color: var(--teks, #231819);
+        border: 1px solid var(--border, var(--garis, #DDD3D1));
+        box-shadow: var(--shadow-pop, 0 12px 32px rgba(25, 12, 14, .16));
+        font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
         font-size: .88rem;
         font-weight: 600;
     }
@@ -41,8 +42,8 @@
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        border: 3px solid rgba(214, 40, 57, .22);
-        border-top-color: var(--primary, var(--merah, #D62839));
+        border: 3px solid color-mix(in srgb, var(--primary, var(--merah, #C81E30)) 22%, transparent);
+        border-top-color: var(--primary, var(--merah, #C81E30));
         animation: loadingPutar .75s linear infinite;
         flex: none;
     }

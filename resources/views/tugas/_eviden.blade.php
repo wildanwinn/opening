@@ -1,7 +1,18 @@
 {{-- Evident pekerjaan: tiap foto langsung diunggah satu per satu (dikecilkan dulu di ponsel). Butuh $m dan $eviden. --}}
+@php
+    $evTotal = count(\App\Models\PekerjaanFoto::SLOT);
+    $evAwal  = $eviden->count();
+    $evPersen = $evTotal ? (int) round($evAwal / $evTotal * 100) : 0;
+@endphp
 <div class="kartu muncul" style="--i:1">
-    <div class="baris-judul"><h3>Evident pekerjaan</h3><span class="muted"><span id="evJumlah">{{ $eviden->count() }}</span> dari {{ count(\App\Models\PekerjaanFoto::SLOT) }}</span></div>
-    <div class="muted" style="font-size:12px;margin-top:4px">Foto sesuai urutan, tersimpan otomatis begitu dipilih. {{ \App\Models\PekerjaanFoto::WAJIB_LENGKAP ? 'Semua wajib lengkap.' : 'Boleh dilengkapi bertahap.' }}</div>
+    <div class="baris-judul"><h3>Evident pekerjaan</h3><span class="muted"><span id="evJumlah">{{ $evAwal }}</span> dari {{ $evTotal }}</span></div>
+    <div class="ev-progres" aria-label="Progres unggah foto eviden">
+        <div class="ev-bar {{ $evAwal >= $evTotal ? 'lengkap' : '' }}" id="evBar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $evTotal }}" aria-valuenow="{{ $evAwal }}">
+            <span id="evBarIsi" style="width: {{ $evPersen }}%"></span>
+        </div>
+        <span class="ev-persen {{ $evAwal >= $evTotal ? 'lengkap' : '' }}" id="evPersen">{{ $evPersen }}%</span>
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:8px">Foto sesuai urutan, tersimpan otomatis begitu dipilih. {{ \App\Models\PekerjaanFoto::WAJIB_LENGKAP ? 'Semua wajib lengkap.' : 'Boleh dilengkapi bertahap.' }}</div>
     @foreach(\App\Models\PekerjaanFoto::SLOT as $slot => $label)
         @php $ada = $eviden->get($slot); @endphp
         <div class="slot-ev" data-slot="{{ $slot }}" data-url="{{ route('tugas.foto.unggah', [$m, $slot]) }}">
@@ -76,6 +87,15 @@
             baris.querySelector('.tombol').textContent = 'Ganti';
             status.textContent = 'Sudah diunggah';
             document.getElementById('evJumlah').textContent = j.jumlah;
+            var total = {{ $evTotal }};
+            var jml = Math.max(0, Math.min(total, parseInt(j.jumlah, 10) || 0));
+            var pct = total ? Math.round(jml / total * 100) : 0;
+            var bar = document.getElementById('evBar');
+            var isi = document.getElementById('evBarIsi');
+            var lbl = document.getElementById('evPersen');
+            if (isi) isi.style.width = pct + '%';
+            if (bar) { bar.setAttribute('aria-valuenow', String(jml)); bar.classList.toggle('lengkap', jml >= total); }
+            if (lbl) { lbl.textContent = pct + '%'; lbl.classList.toggle('lengkap', jml >= total); }
         }).catch(function (e) {
             baris.classList.add('gagal');
             status.textContent = e instanceof TypeError ? 'Tidak ada koneksi, coba lagi.' : e.message;

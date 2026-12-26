@@ -11,8 +11,8 @@
 @section('konten')
 <div class="row justify-content-center">
     <div class="col-12 col-md-7 col-lg-6">
-        <div class="panel-utama">
-            <h5 class="mb-4" style="color: var(--teks);">{{ $user->exists ? 'Edit User' : 'Tambah User' }}</h5>
+        <div class="panel-utama p-4">
+            <h5 class="mb-4 fw-bold">{{ $user->exists ? 'Edit User' : 'Tambah User' }}</h5>
 
             <form method="POST" action="{{ $user->exists ? route('user.update', $user) : route('user.store') }}">
                 @csrf
