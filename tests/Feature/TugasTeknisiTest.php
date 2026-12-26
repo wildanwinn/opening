@@ -261,4 +261,19 @@ class TugasTeknisiTest extends TestCase
 
         $this->actingAs($hd)->getJson('/tugas/data')->assertForbidden();
     }
+
+    public function test_box_belum_mulai_dan_dikerjakan_interaktif_tersedia_di_halaman_teknisi(): void
+    {
+        $t = $this->teknisi();
+        Monitoring::create(['wonum' => 'WO-BLM', 'sto' => 'TEG', 'odp_name' => 'ODP-BLM', 'chief_code' => 'T01', 'tahap' => null]);
+        Monitoring::create(['wonum' => 'WO-JLN', 'sto' => 'TEG', 'odp_name' => 'ODP-JLN', 'chief_code' => 'T01', 'tahap' => 'pre', 'status' => 'CONTWORK']);
+
+        $this->actingAs($t)->get('/tugas')
+            ->assertOk()
+            ->assertSee('id="btnStatBelum"', false)
+            ->assertSee('id="btnStatJalan"', false)
+            ->assertSee('id="panelStat"', false)
+            ->assertSee('WO-BLM')
+            ->assertSee('WO-JLN');
+    }
 }

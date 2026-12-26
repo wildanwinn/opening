@@ -98,9 +98,13 @@ class TugasController extends Controller
 
     public function index(Request $request)
     {
-        $q = trim((string) $request->query('q'));
+        $q    = trim((string) $request->query('q'));
+        $data = $this->ambilDataTugas(Auth::user(), $q);
 
-        return view('tugas.index', $this->ambilDataTugas(Auth::user(), $q) + ['q' => $q]);
+        return view('tugas.index', $data + [
+            'q'         => $q,
+            'tugasJson' => $data['tugas']->map(fn (Monitoring $t) => $this->ringkasTugas($t))->values(),
+        ]);
     }
 
     /** Polling ringan agar tugas baru yang di-Send HD langsung muncul tanpa refresh manual. */
