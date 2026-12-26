@@ -6,6 +6,7 @@
 @include('tugas._judul', ['judul' => 'Validasi', 'kembali' => route('tugas.index')])
 
 @if(! $m->sudahMenyatakanKendala())
+<div class="alert err" role="alert"><b>Belum masuk antrean HD.</b> Pilih ada atau tidak ada kendala di bawah, lalu tekan <b>Kirim ke HD</b> agar laporan muncul di halaman Validasi HD.</div>
 <form method="POST" action="{{ route('tugas.kendala', $m) }}" class="kartu muncul form" style="--i:0">
     @csrf
     <h3>Ada kendala?</h3>
