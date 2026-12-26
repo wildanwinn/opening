@@ -7,6 +7,9 @@
     <title>@yield('judul', 'Monitoring') — OPENING</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <script>
         (function () {
@@ -16,216 +19,55 @@
     </script>
 
     <style>
-        :root {
-            --bg-app: #151110;
-            --bg-panel: #1d1714;
-            --bg-card: #201a17;
-            --bg-hover: #28201c;
-            --border: #382b24;
-            --border-soft: #30251f;
-            --teks: #f7f2ee;
-            --teks-mute: #a99b93;
-            --badge-bg: #2a211d;
-            --primary: #ff6473;
-            --success: #2ed391;
-            --warning: #f5a623;
-            --danger: #ff5d6c;
-        }
-
-        html[data-tema="light"] {
-            --bg-app: #f6f3f0;
-            --bg-panel: #ffffff;
-            --bg-card: #ffffff;
-            --bg-hover: #f5efea;
-            --border: #e6ddd6;
-            --border-soft: #eee7e2;
-            --teks: #2c2420;
-            --teks-mute: #8b7d74;
-            --badge-bg: #f7f1ed;
-        }
-
+        /* Kerangka struktural minimal; semua token warna & tipografi diatur di merahputih.css */
         * { box-sizing: border-box; }
-
-        body.bg-app {
-            min-height: 100vh;
-            margin: 0;
-            background: var(--bg-app);
-            color: var(--teks);
-        }
-
-        .app-shell {
-            display: flex;
-            min-height: 100vh;
-            background: var(--bg-app);
-        }
-
-        /* ================= SIDEBAR MENYATU BERSIH TANPA GARIS ================= */
+        body.bg-app { min-height: 100vh; margin: 0; background: var(--bg-app); color: var(--teks); }
+        .app-shell { display: flex; min-height: 100vh; background: var(--bg-app); }
         .sidebar-gelap {
-            width: 280px;
-            min-width: 280px;
-            height: 100vh;
-            height: 100dvh;
-            margin: 0;
-            padding: 1.5rem 1rem;
-            background: var(--bg-panel);
-            
-            border: none !important;
-            border-radius: 0 !important; 
-            box-shadow: none !important;
-            
-            display: flex;
-            flex-direction: column;
-            position: sticky;
-            top: 0;
-            align-self: flex-start;
-            max-height: 100vh;
-            max-height: 100dvh;
-            z-index: 1050;
-            transition: width .22s ease, min-width .22s ease;
-            overflow: visible;
+            width: 280px; min-width: 280px; height: 100vh; height: 100dvh;
+            margin: 0; padding: 1.5rem 1rem; background: var(--bg-panel);
+            display: flex; flex-direction: column; position: sticky; top: 0;
+            align-self: flex-start; max-height: 100vh; max-height: 100dvh;
+            z-index: 1050; transition: width .22s ease, min-width .22s ease; overflow: visible;
         }
-
-        .sidebar-gelap.collapsed {
-            width: 80px;
-            min-width: 80px;
-            padding-left: .5rem;
-            padding-right: .5rem;
-        }
-
-        .sidebar-scroll {
-            flex: 1;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            overflow-x: hidden;
-            padding-right: 2px;
-            padding-bottom: 1.5rem;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,0.1) transparent;
-        }
+        .sidebar-gelap.collapsed { width: 80px; min-width: 80px; padding-left: .5rem; padding-right: .5rem; }
+        .sidebar-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
         .sidebar-scroll > * { flex-shrink: 0; }
-        .sidebar-scroll::-webkit-scrollbar { width: 4px; }
-        .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-        .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
-
-        .sidebar-brand-minimal {
-            display: flex;
-            align-items: center;
-            gap: .65rem;
-            padding: 0 .2rem 1.1rem;
-            margin-bottom: 1.1rem;
-            border-bottom: 1px solid var(--border);
-            text-decoration: none;
-            flex-shrink: 0;
-        }
-        .sidebar-brand-minimal .brand-dot {
-            width: 10px; height: 10px; background: var(--primary); border-radius: 50%;
-        }
-        .sidebar-brand-minimal .brand-name {
-            font-size: 1.05rem; font-weight: 800; color: var(--teks);
-        }
-        .sidebar-brand-minimal .brand-sub {
-            font-size: .65rem; color: var(--teks-mute); display: block;
-        }
-
-        .tombol-collapse {
-            position: absolute; 
-            top: 24px; 
-            right: -12px; 
-            width: 28px; 
-            height: 28px;
-            border-radius: 50%; 
-            background: var(--bg-panel); 
-            border: 1px solid var(--border);
-            color: var(--teks-mute); 
-            display: flex; 
-            align-items: center; 
-            justify-content: center;
-            cursor: pointer; 
-            z-index: 100; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2) !important;
-        }
-
-        .sidebar-gelap.collapsed .tombol-collapse { transform: rotate(180deg); }
-
-        .grup-label {
-            margin: .9rem 0 .45rem .6rem; color: var(--teks-mute);
-            font-size: .65rem; font-weight: 700; text-transform: uppercase;
-        }
-
         .nav-gelap { list-style: none; padding: 0; margin: 0; }
-        .nav-gelap li { margin-bottom: 3px; }
-
-        .nav-gelap a {
-            display: flex; align-items: center; gap: .85rem; min-height: 44px;
-            padding: .55rem .8rem; border-radius: 12px;
-            color: var(--teks-mute); text-decoration: none; font-size: .86rem; font-weight: 500;
-            transition: all .18s ease;
+        .nav-gelap a { text-decoration: none; }
+        .tombol-collapse {
+            position: absolute; top: 24px; right: -12px; width: 28px; height: 28px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 100;
         }
-
-        .nav-gelap a i { width: 20px; text-align: center; }
-        .nav-gelap a:hover { background: var(--bg-hover); color: var(--teks); }
-
-        .nav-gelap a.active {
-            background: var(--bg-hover); color: var(--primary); font-weight: 700;
-        }
-        .nav-gelap a.active i { color: var(--primary); }
-
-        .tombol-logout-gelap {
-            width: 100%; margin-top: auto; padding: .6rem;
-            border: 1px solid var(--border); background: transparent; color: var(--teks-mute);
-            border-radius: 12px; font-size: .82rem;
-        }
-
-        .sidebar-gelap.collapsed .brand-info,
-        .sidebar-gelap.collapsed .grup-label,
-        .sidebar-gelap.collapsed .nav-gelap a span,
-        .sidebar-gelap.collapsed .tombol-logout-gelap span { display: none; }
-        .sidebar-gelap.collapsed .nav-gelap a { justify-content: center; }
-
-        .konten-gelap {
-            flex: 1;
-            min-width: 0;
-            padding: 20px 30px;
-            background: var(--bg-app);
-        }
-
-        .tombol-tema { width: 42px; height: 42px; border-radius: 13px; background: var(--bg-panel); border: 1px solid var(--border); color: var(--teks); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-        .konten-gelap .card, .konten-gelap .stat-card { background: var(--bg-card) !important; border: 1px solid var(--border) !important; border-radius: 18px !important; }
-
+        .sidebar-gelap.collapsed .tombol-collapse { transform: rotate(180deg); }
+        .konten-gelap { flex: 1; min-width: 0; padding: 20px 28px; background: var(--bg-app); }
         @media (max-width: 767.98px) {
             .sidebar-gelap {
-                width: 285px; min-width: 285px; height: 100vh; height: 100dvh; margin: 0;
-                border-radius: 0 20px 20px 0 !important; position: fixed; left: -310px; top: 0; bottom: 0;
+                width: 280px; min-width: 280px; height: 100vh; height: 100dvh;
+                position: fixed; left: -300px; top: 0; bottom: 0; z-index: 1050;
+                transition: left .22s ease;
             }
             .sidebar-gelap.show { left: 0; }
             .tombol-collapse { display: none; }
-            #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1040; }
+            .konten-gelap { padding: 14px 16px 24px; }
+            #overlay { display: none; position: fixed; inset: 0; background: rgba(15, 10, 11, .52); z-index: 1040; }
             #overlay.show { display: block; }
-        }
-
-        body.bg-login {
-            min-height: 100vh; background-color: #1a1f2e;
-            background-image: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url("{{ asset('images/gege.jpg') }}");
-            background-size: cover; background-position: center;
         }
     </style>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/merahputih.css') }}?v={{ @filemtime(public_path('css/merahputih.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/desain-hero.css') }}?v={{ @filemtime(public_path('css/desain-hero.css')) }}">
+    @stack('head')
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="@auth bg-app @endauth @guest bg-login @endguest">
 
 @auth
 <div class="app-shell">
 
-    <nav id="sidebar" class="sidebar-gelap">
-        <div class="tombol-collapse d-none d-md-flex" onclick="toggleCollapse()">
+    <nav id="sidebar" class="sidebar-gelap" aria-label="Navigasi utama">
+        <div class="tombol-collapse d-none d-md-flex" onclick="toggleCollapse()" role="button" tabindex="0" aria-label="Lipat atau buka sidebar">
             <i class="bi bi-chevron-left"></i>
         </div>
 
@@ -274,9 +116,10 @@
                             ->count();
                     @endphp
                     <li>
-                        <a href="{{ route('validasi.index') }}" class="{{ request()->routeIs('validasi.*') ? 'active' : '' }}">
+                        <a href="{{ route('validasi.index') }}" class="nav-link-badge {{ request()->routeIs('validasi.*') ? 'active' : '' }}">
                             <i class="bi bi-check2-square"></i>
-                            <span>Validasi @if($jmlValidasiNav > 0)<b class="badge rounded-pill text-bg-danger ms-1">{{ $jmlValidasiNav }}</b>@endif</span>
+                            <span>Validasi</span>
+                            @if($jmlValidasiNav > 0)<b class="nav-badge" aria-label="{{ $jmlValidasiNav }} antrean">{{ $jmlValidasiNav > 99 ? '99+' : $jmlValidasiNav }}</b>@endif
                         </a>
                     </li>
                 @endif
@@ -304,7 +147,7 @@
 
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button class="tombol-logout-gelap w-100 mt-3">
+                <button class="tombol-logout-gelap w-100 mt-3" type="submit">
                     <i class="bi bi-box-arrow-left"></i> <span>Logout</span>
                 </button>
             </form>
@@ -315,7 +158,7 @@
 
     <div class="konten-gelap">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <button class="btn btn-sm d-md-none" style="background:var(--bg-panel); color:var(--teks); border:1px solid var(--border);" onclick="toggleSidebar()">
+            <button type="button" class="btn btn-sm d-md-none btn-outline-secondary" onclick="toggleSidebar()" aria-label="Buka menu navigasi">
                 <i class="bi bi-list"></i> Menu
             </button>
             <div class="ms-auto d-flex align-items-center gap-2">
@@ -326,7 +169,7 @@
                         <div class="peran">{{ strtoupper(auth()->user()->role) }}</div>
                     </div>
                 </div>
-                <button class="tombol-tema" onclick="toggleTema()" title="Ganti tema">
+                <button type="button" class="tombol-tema" onclick="toggleTema()" title="Ganti tema" aria-label="Ganti tema terang atau gelap">
                     <i class="bi" id="ikonTema"></i>
                 </button>
             </div>
@@ -345,8 +188,9 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     (function() {
-        if (localStorage.getItem('sidebar_collapsed') === 'true') {
-            document.getElementById('sidebar').classList.add('collapsed');
+        var sidebar = document.getElementById('sidebar');
+        if (sidebar && localStorage.getItem('sidebar_collapsed') === 'true') {
+            sidebar.classList.add('collapsed');
         }
     })();
 
@@ -354,12 +198,11 @@
         document.getElementById('sidebar').classList.toggle('show');
         document.getElementById('overlay').classList.toggle('show');
     }
-    
+
     function toggleCollapse() {
         const sidebar = document.getElementById('sidebar');
         sidebar.classList.toggle('collapsed');
-        const isCollapsed = sidebar.classList.contains('collapsed');
-        localStorage.setItem('sidebar_collapsed', isCollapsed);
+        localStorage.setItem('sidebar_collapsed', sidebar.classList.contains('collapsed'));
     }
 
     function updateIkonTema() {
