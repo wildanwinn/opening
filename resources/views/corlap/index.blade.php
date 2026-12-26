@@ -1,24 +1,12 @@
 @extends('layouts.app')
 @section('judul', 'Verifikasi Kendala (Corlap)')
 
-@push('skrip')
-<style>
-    .tabel-data { width: 100%; border-collapse: collapse; }
-    .tabel-data th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--teks-mute); font-weight: 600; padding: .8rem 1rem; border-bottom: 1px solid var(--border); }
-    .tabel-data td { padding: .8rem 1rem; border-bottom: 1px solid var(--border-soft); font-size: .88rem; color: var(--teks) !important; }
-    .tabel-data tr:hover td { background: var(--bg-hover) !important; }
-    .form-control { background-color: var(--bg-card) !important; border-color: var(--border) !important; color: var(--teks) !important; }
-    .tab-corlap a { padding: .45rem 1rem; border-radius: 20px; font-size: .85rem; text-decoration: none; color: var(--teks-mute); border: 1px solid var(--border); }
-    .tab-corlap a.aktif { background: var(--primary); color: #fff; border-color: var(--primary); }
-</style>
-@endpush
-
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
-            <h5 class="mb-0 fw-bold" style="color: var(--teks);">Verifikasi Kendala (Corlap)</h5>
-            <div class="tab-corlap d-flex flex-wrap gap-2">
+            <h5 class="mb-0 fw-bold">Verifikasi Kendala (Corlap)</h5>
+            <div class="tab-pill">
                 <a href="{{ route('corlap.index') }}" class="{{ $tab === 'menunggu' ? 'aktif' : '' }}">Menunggu ({{ $jumlahMenunggu }})</a>
                 <a href="{{ route('corlap.index', ['tab' => 'tsel']) }}" class="{{ $tab === 'tsel' ? 'aktif' : '' }}">Diteruskan ke TSEL ({{ $jumlahTsel }})</a>
                 <a href="{{ route('corlap.index', ['tab' => 'ditolak']) }}" class="{{ $tab === 'ditolak' ? 'aktif' : '' }}">Ditolak ({{ $jumlahDitolak }})</a>
@@ -39,9 +27,9 @@
                 <tbody>
                 @forelse($rows as $r)
                     <tr>
-                        <td style="font-family:monospace;">{{ $r->wonum }}</td>
+                        <td class="kode-mono">{{ $r->wonum }}</td>
                         <td>{{ $r->sto ?? '-' }}</td>
-                        <td>{{ $r->odp_name ?? '-' }}</td>
+                        <td class="kode-mono">{{ $r->odp_name ?? '-' }}</td>
                         <td>
                             @if($r->kendala_jenis)
                                 <span class="badge text-bg-warning">{{ $r->kendala_jenis }}</span>

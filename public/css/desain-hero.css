@@ -127,21 +127,3 @@ html[data-tema="light"] .banner-sapa + .row .kartu-gelap {
 html[data-tema="dark"] .banner-sapa + .row .kartu-gelap {
     box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
 }
-
-/* Kartu angka: ikon di atas, angka utama, label jelas (dirapikan DOM-nya di Tahap 11c) */
-html[data-tema] .kartu-gelap {
-    display: flex; flex-direction: column; align-items: flex-start;
-    padding: 1.1rem 1.25rem; border-radius: var(--radius-lg);
-}
-html[data-tema] .kartu-gelap .label { display: contents; }
-html[data-tema] .kartu-gelap { color: var(--teks-mute); font-size: .82rem; font-weight: 600; }
-html[data-tema] .kartu-gelap .label i {
-    order: -2; width: 36px; height: 36px; border-radius: var(--radius-md);
-    font-size: 1.05rem; margin-bottom: .65rem;
-}
-html[data-tema] .kartu-gelap .angka {
-    order: -1; font-size: 2rem; font-weight: 700;
-    letter-spacing: -0.03em; line-height: 1.1; color: var(--teks); margin-bottom: .15rem;
-}
-html[data-tema] .kartu-utama .angka { font-size: 2.25rem; }
-html[data-tema] .kartu-gelap .sub-angka { font-size: .76rem; color: var(--teks-mute); margin-top: .25rem; font-weight: 500; }

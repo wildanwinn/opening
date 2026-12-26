@@ -7,108 +7,45 @@
 
 <style>
     .panel-utama { width: 100%; overflow-x: auto; }
-
-    .tabel-monitoring { width: 100%; border-collapse: collapse; }
-    .tabel-monitoring th {
-        text-align: left; font-size: .72rem; text-transform: uppercase;
-        letter-spacing: .5px; color: var(--teks-mute); font-weight: 600;
-        padding: .8rem 1rem; border-bottom: 1px solid var(--border);
-    }
-    .tabel-monitoring td {
-        padding: .9rem 1rem; border-bottom: 1px solid var(--border-soft);
-        font-size: .88rem; vertical-align: middle; color: var(--teks) !important;
-    }
     .tabel-monitoring td, .tabel-monitoring th { white-space: nowrap; }
-    .tabel-monitoring tr:hover td { background: var(--bg-hover) !important; }
     .tabel-monitoring tr:last-child td { border-bottom: none; }
 
-    .badge-status {
-        display: inline-block; font-size: .68rem; font-weight: 600;
-        padding: .25rem .65rem; border-radius: 20px; letter-spacing: .3px;
-    }
-    .badge-STARTWORK { background: rgba(77,120,224,.15);  color: #6d93ff; }
-    .badge-CONTWORK  { background: rgba(245,166,35,.18);  color: #f5a623; }
-    .badge-COMPWORK  { background: rgba(46,211,145,.15);  color: #2ed391; }
-    .badge-WORKFAIL  { background: rgba(220,53,69,.15);   color: #ff5d6c; }
-    .badge-CANCLWORK { background: rgba(108,117,125,.18); color: var(--teks-mute); }
-    .badge-KENDALA   { background: rgba(245,158,11,.20);  color: #f59e0b; }
-
-    .form-control, .form-select {
-        background-color: var(--bg-card) !important;
-        border-color: var(--border) !important;
-        color: var(--teks) !important;
-    }
-    .form-control:focus, .form-select:focus {
-        background-color: var(--bg-card) !important;
-        color: var(--teks) !important;
-        border-color: var(--primary) !important;
-        box-shadow: none !important;
-    }
-    .form-control::placeholder { color: var(--teks-mute) !important; }
-
-    /* ===== Custom Tom Select biar cocok sama tema dark ===== */
+    /* Tom Select diselaraskan ke token tema */
     .ts-wrapper .ts-control {
-        background-color: var(--bg-card) !important;
-        border-color: var(--border) !important;
-        color: var(--teks) !important;
-        border-radius: 10px !important;
-        padding: .4rem .75rem !important;
-        font-size: .85rem !important;
-        min-height: 38px !important;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border);
+        color: var(--teks);
+        border-radius: var(--radius-md);
+        padding: .4rem .75rem;
+        font-size: .85rem;
+        min-height: 38px;
     }
     .ts-wrapper.focus .ts-control {
-        border-color: var(--primary) !important;
-        box-shadow: 0 0 0 .2rem rgba(255,100,115,.15) !important;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
     }
-    .ts-wrapper .ts-control input {
-        color: var(--teks) !important;
-        font-size: .85rem !important;
-    }
-    .ts-wrapper .ts-control input::placeholder { color: var(--teks-mute) !important; }
-    .ts-wrapper .ts-control .item {
-        color: var(--teks) !important;
-        background: transparent !important;
-        border: none !important;
-        padding: 0 !important;
-    }
+    .ts-wrapper .ts-control input { color: var(--teks); font-size: .85rem; }
+    .ts-wrapper .ts-control input::placeholder { color: var(--teks-mute); }
+    .ts-wrapper .ts-control .item { color: var(--teks); background: transparent; border: none; padding: 0; }
     .ts-dropdown {
-        background-color: var(--bg-panel) !important;
-        border-color: var(--border) !important;
-        color: var(--teks) !important;
-        border-radius: 10px !important;
-        box-shadow: 0 8px 24px rgba(0,0,0,.4) !important;
+        background-color: var(--bg-panel);
+        border: 1px solid var(--border);
+        color: var(--teks);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-pop);
     }
-    .ts-dropdown .option {
-        color: var(--teks) !important;
-        font-size: .85rem !important;
-        padding: .5rem .75rem !important;
-    }
-    .ts-dropdown .option:hover,
-    .ts-dropdown .option.active {
-        background-color: var(--bg-hover) !important;
-        color: var(--primary) !important;
-    }
-    .ts-dropdown .option.selected {
-        background-color: rgba(255,100,115,.1) !important;
-        color: var(--primary) !important;
-    }
-    .ts-dropdown .no-results {
-        color: var(--teks-mute) !important;
-        font-size: .82rem !important;
-        padding: .6rem .75rem !important;
-    }
-    .ts-wrapper.single .ts-control::after {
-        border-color: var(--teks-mute) transparent transparent transparent !important;
-    }
-    .ts-wrapper.single.input-active .ts-control::after {
-        border-color: transparent transparent var(--teks-mute) transparent !important;
-    }
+    .ts-dropdown .option { color: var(--teks); font-size: .85rem; padding: .5rem .75rem; }
+    .ts-dropdown .option:hover, .ts-dropdown .option.active { background-color: var(--bg-hover); color: var(--primary); }
+    .ts-dropdown .option.selected { background-color: var(--primary-soft); color: var(--primary); }
+    .ts-dropdown .no-results { color: var(--teks-mute); font-size: .82rem; padding: .6rem .75rem; }
+    .ts-wrapper.single .ts-control::after { border-color: var(--teks-mute) transparent transparent transparent; }
+    .ts-wrapper.single.input-active .ts-control::after { border-color: transparent transparent var(--teks-mute) transparent; }
 </style>
 @endpush
 
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="panel-utama p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <h5 class="mb-0 fw-bold" style="color: var(--teks);">Data Monitoring</h5>
@@ -208,7 +145,7 @@
                 <tbody>
                 @forelse($dataMonitoring as $row)
                     <tr>
-                        <td style="font-family: monospace;">{{ $row->wonum }}</td>
+                        <td class="kode-mono">{{ $row->wonum }}</td>
                         <td>{{ $row->sto ?? '-' }}</td>
                         <td>{{ $row->odp->nama_odp ?? $row->odp_name ?? '-' }}</td>
                         {{-- LAT/LONG ODP diambil dari master ODP (seperti VLOOKUP di Excel); #N/A = ODP belum ada di master ODP --}}
@@ -239,7 +176,7 @@
                         <td style="white-space: nowrap;">
                             @if($row->tsel)
                                 <span class="badge-status badge-tsel" title="Order ID TSEL">TSEL</span>
-                                <span style="font-family: monospace; font-size:.76rem; color: var(--teks-mute);">{{ $row->tsel->order_id_tsel }}</span>
+                                <span class="kode-mono" style="font-size:.76rem; color: var(--teks-mute);">{{ $row->tsel->order_id_tsel }}</span>
                             @else
                                 <span style="color: var(--teks-mute); font-size:.82rem;">Non TSEL</span>
                             @endif
@@ -248,7 +185,7 @@
                             {{ $row->datecreated?->format('d/m/Y H:i') ?? '-' }}
                         </td>
                         {{-- kolom tambahan = header kuning Excel DATA MASTER --}}
-                        <td style="font-family: monospace; font-size:.8rem;">{{ $row->scorderno ?? '-' }}</td>
+                        <td class="kode-mono">{{ $row->scorderno ?? '-' }}</td>
                         <td>{{ $row->servicenum ?? '-' }}</td>
                         <td>{{ $row->latitude_ins ?? '-' }}</td>
                         <td>{{ $row->longitude_ins ?? '-' }}</td>

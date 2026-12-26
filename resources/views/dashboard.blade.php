@@ -4,80 +4,18 @@
 @push('skrip')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
-    .kartu-gelap {
-        background: var(--bg-panel);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 1.1rem 1.25rem;
-        height: 100%;
-        transition: all .2s ease;
-        cursor: pointer;
-        position: relative;
-    }
-    .kartu-gelap:hover {
-        transform: translateY(-4px);
-        border-color: var(--primary) !important;
-        box-shadow: 0 12px 28px rgba(255, 100, 115, .15);
-    }
-    .kartu-gelap:active { transform: translateY(-1px); }
-    .kartu-gelap .label {
-        font-size: .72rem; text-transform: uppercase; letter-spacing: .5px;
-        color: var(--teks-mute); font-weight: 600;
-        display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem;
-    }
-    .kartu-gelap .label i { font-size: 1rem; }
-    .kartu-gelap .angka { font-size: 1.7rem; font-weight: 700; color: var(--teks); }
-
-    .warna-baik   { color: #45c98a; }
-    .warna-info   { color: #6d93ff; }
-    .warna-amber  { color: #f0a83e; }
-    .warna-merah  { color: #ff6b7d; }
-    .warna-netral { color: var(--teks-mute); }
-
-    .panel-gelap {
-        background: var(--bg-panel); border: 1px solid var(--border);
-        border-radius: 12px; height: 100%;
-    }
+    .panel-gelap { height: 100%; }
     .panel-gelap .kepala {
-        padding: 1rem 1.3rem; border-bottom: 1px solid var(--border);
-        font-weight: 600; font-size: .9rem; color: var(--teks);
+        padding: 1rem 1.25rem; font-weight: 700; font-size: .92rem; color: var(--teks);
         display: flex; justify-content: space-between; align-items: center;
     }
-    .panel-gelap .kepala .sub { font-size: .74rem; color: var(--teks-mute); font-weight: 400; }
-
-    .tabel-gelap { width: 100%; border-collapse: collapse; color: var(--teks); }
-    .tabel-gelap th {
-        text-align: left; font-size: .68rem; color: var(--teks-mute); font-weight: 600;
-        padding: .6rem 1rem; border-bottom: 1px solid var(--border);
-        text-transform: uppercase;
-    }
-    .tabel-gelap td {
-        padding: .6rem 1rem; border-bottom: 1px solid var(--border);
-        font-size: .82rem; color: var(--teks);
-    }
-    .tabel-gelap tr:hover td { background: var(--bg-hover); }
-
-    .badge-status {
-        display: inline-block; font-size: .65rem; font-weight: 600;
-        padding: .2rem .6rem; border-radius: 20px;
-    }
-    .badge-COMPWORK { background: rgba(46,211,145,.15); color: #2ed391; }
-    .badge-WORKFAIL { background: rgba(255,107,125,.15); color: #ff6b7d; }
-    .badge-CANCLWORK { background: rgba(108,117,125,.15); color: #a99b93; }
-    .badge-STARTWORK { background: rgba(77,120,224,.15); color: #6d93ff; }
-    .badge-CONTWORK { background: rgba(245,166,35,.15); color: #f0a83e; }
-
-    .modal-content {
-        background: var(--bg-panel); color: var(--teks);
-        border: 1px solid var(--border);
-    }
-    .modal-header, .modal-footer { border-color: var(--border); }
-    html[data-tema="dark"] .btn-close { filter: invert(1); }
+    .panel-gelap .kepala .sub { font-size: .75rem; color: var(--teks-mute); font-weight: 500; }
+    .kartu-gelap[role="button"] { cursor: pointer; }
 </style>
 @endpush
 
 @section('konten')
-<div class="panel-utama">
+<div class="dashboard-page">
 
 @php
     $wib = now('Asia/Jakarta');
@@ -110,49 +48,56 @@
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3">
-        <div class="kartu-gelap" onclick="showModal('modalTeknisi')">
-            <div class="label warna-netral"><i class="bi bi-people-fill"></i> Total Teknisi</div>
+        <div class="kartu-gelap" role="button" tabindex="0" onclick="showModal('modalTeknisi')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalTeknisi')}">
+            <div class="kpi-ikon warna-netral"><i class="bi bi-people-fill"></i></div>
             <div class="angka">{{ $totalTeknisi }}</div>
+            <div class="label">Total Teknisi</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="kartu-gelap" onclick="showModal('modalTeknisiHariIni')">
-            <div class="label warna-baik"><i class="bi bi-check-circle-fill"></i> Teknisi Hari Ini</div>
+        <div class="kartu-gelap" role="button" tabindex="0" onclick="showModal('modalTeknisiHariIni')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalTeknisiHariIni')}">
+            <div class="kpi-ikon warna-baik"><i class="bi bi-check-circle-fill"></i></div>
             <div class="angka">{{ $teknisiHariIni }}</div>
+            <div class="label">Teknisi Hari Ini</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="kartu-gelap" onclick="showModal('modalTeknisiTerorder')">
-            <div class="label warna-info"><i class="bi bi-clipboard-check-fill"></i> Teknisi Terorder</div>
+        <div class="kartu-gelap" role="button" tabindex="0" onclick="showModal('modalTeknisiTerorder')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalTeknisiTerorder')}">
+            <div class="kpi-ikon warna-info"><i class="bi bi-clipboard-check-fill"></i></div>
             <div class="angka">{{ $teknisiTerorder }}</div>
+            <div class="label">Teknisi Terorder</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="kartu-gelap" onclick="showModal('modalTeknisiIdle')">
-            <div class="label warna-amber"><i class="bi bi-clock-fill"></i> Teknisi Idle</div>
+        <div class="kartu-gelap" role="button" tabindex="0" onclick="showModal('modalTeknisiIdle')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalTeknisiIdle')}">
+            <div class="kpi-ikon warna-amber"><i class="bi bi-clock-fill"></i></div>
             <div class="angka">{{ $teknisiIdle }}</div>
+            <div class="label">Teknisi Idle</div>
         </div>
     </div>
 </div>
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-4">
-        <div class="kartu-gelap kartu-utama" onclick="showModal('modalTotalOrder')">
-            <div class="label warna-netral"><i class="bi bi-file-earmark-text-fill"></i> Total Order</div>
+        <div class="kartu-gelap kartu-utama" role="button" tabindex="0" onclick="showModal('modalTotalOrder')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalTotalOrder')}">
+            <div class="kpi-ikon warna-netral"><i class="bi bi-file-earmark-text-fill"></i></div>
             <div class="angka">{{ $totalOrder }}</div>
+            <div class="label">Total Order</div>
         </div>
     </div>
     <div class="col-6 col-lg-4">
-        <div class="kartu-gelap kartu-utama" onclick="showModal('modalOV')">
-            <div class="label warna-merah"><i class="bi bi-x-circle-fill"></i> OV</div>
+        <div class="kartu-gelap kartu-utama" role="button" tabindex="0" onclick="showModal('modalOV')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalOV')}">
+            <div class="kpi-ikon warna-merah"><i class="bi bi-x-circle-fill"></i></div>
             <div class="angka">{{ $ov }}</div>
+            <div class="label">OV</div>
             <div class="sub-angka">{{ $totalOrder ? round($ov / $totalOrder * 100) : 0 }}% dari total order</div>
         </div>
     </div>
     <div class="col-12 col-lg-4">
-        <div class="kartu-gelap kartu-utama" onclick="showModal('modalComply')">
-            <div class="label warna-baik"><i class="bi bi-check-circle-fill"></i> Comply</div>
+        <div class="kartu-gelap kartu-utama" role="button" tabindex="0" onclick="showModal('modalComply')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalComply')}">
+            <div class="kpi-ikon warna-baik"><i class="bi bi-check-circle-fill"></i></div>
             <div class="angka">{{ $comply }}</div>
+            <div class="label">Comply</div>
             <div class="sub-angka">{{ $totalOrder ? round($comply / $totalOrder * 100) : 0 }}% dari total order</div>
         </div>
     </div>
@@ -359,7 +304,7 @@
                     <tbody>
                         @forelse($modalData['order'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td>{{ $o->chief_name ?? '-' }}</td>
@@ -389,7 +334,7 @@
                     <tbody>
                         @forelse($modalData['ov'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td>{{ $o->chief_name ?? '-' }}</td>
@@ -419,7 +364,7 @@
                     <tbody>
                         @forelse($modalData['comply'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td>{{ $o->chief_name ?? '-' }}</td>
@@ -449,7 +394,7 @@
                     <tbody>
                         @forelse($modalData['unassigned'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td style="font-size:.78rem;">{{ \Str::limit($o->customer_address, 50) }}</td>
@@ -478,7 +423,7 @@
                     <tbody>
                         @forelse($modalData['assigned'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td>{{ $o->chief_name ?? '-' }}</td>
@@ -508,7 +453,7 @@
                     <tbody>
                         @forelse($modalData['progress'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td>{{ $o->chief_name ?? '-' }}</td>
@@ -537,7 +482,7 @@
                     <tbody>
                         @forelse($modalData['done'] as $o)
                             <tr>
-                                <td style="font-family: monospace;">{{ $o->wonum }}</td>
+                                <td class="kode-mono">{{ $o->wonum }}</td>
                                 <td>{{ $o->sto ?? '-' }}</td>
                                 <td>{{ $o->customer_name ?? '-' }}</td>
                                 <td>{{ $o->chief_name ?? '-' }}</td>
@@ -567,17 +512,20 @@
     }
 
     @if($ttrHarian->isNotEmpty())
-    const warnaGrid = getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
-    const warnaTeks = getComputedStyle(document.documentElement).getPropertyValue('--teks-mute').trim();
+    const css = getComputedStyle(document.documentElement);
+    const warnaGrid = css.getPropertyValue('--border').trim();
+    const warnaTeks = css.getPropertyValue('--teks-mute').trim();
+    const warnaOk = css.getPropertyValue('--ok').trim() || '#166B45';
+    const warnaBad = css.getPropertyValue('--bad').trim() || '#C81E30';
 
-    Chart.defaults.font.family = "'Nunito', system-ui, sans-serif";
+    Chart.defaults.font.family = "'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif";
     new Chart(document.getElementById('grafikTtr'), {
         type: 'bar',
         data: {
             labels: {!! json_encode($ttrHarian->pluck('tanggal')->map(fn($t) => \Carbon\Carbon::parse($t)->format('d/m'))) !!},
             datasets: [
-                { label: 'Comply', data: {!! json_encode($ttrHarian->pluck('comply')) !!}, backgroundColor: '#2E9E6B', borderRadius: 8, borderSkipped: false },
-                { label: 'Overtime', data: {!! json_encode($ttrHarian->pluck('overtime')) !!}, backgroundColor: '#D62839', borderRadius: 8, borderSkipped: false },
+                { label: 'Comply', data: {!! json_encode($ttrHarian->pluck('comply')) !!}, backgroundColor: warnaOk, borderRadius: 6, borderSkipped: false },
+                { label: 'Overtime', data: {!! json_encode($ttrHarian->pluck('overtime')) !!}, backgroundColor: warnaBad, borderRadius: 6, borderSkipped: false },
             ]
         },
         options: {
