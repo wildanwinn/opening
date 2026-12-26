@@ -5,14 +5,33 @@
 @include('tugas._header')
 
 <div class="stats">
-    <div class="stat"><b id="statBelum">{{ $stat['belum'] }}</b><span>Belum mulai</span></div>
-    <div class="stat hot"><b id="statJalan">{{ $stat['jalan'] }}</b><span>Dikerjakan</span></div>
-    <div class="stat"><b id="statSelesai">{{ $stat['selesai'] }}</b><span>Selesai hari ini</span></div>
+    <button type="button" class="stat stat-btn" id="btnStatBelum" data-filter="belum" aria-expanded="false" aria-controls="panelStat">
+        <b id="statBelum">{{ $stat['belum'] }}</b>
+        <span>Belum mulai</span>
+        <small class="stat-petunjuk">Lihat daftar</small>
+    </button>
+    <button type="button" class="stat hot stat-btn" id="btnStatJalan" data-filter="jalan" aria-expanded="false" aria-controls="panelStat">
+        <b id="statJalan">{{ $stat['jalan'] }}</b>
+        <span>Dikerjakan</span>
+        <small class="stat-petunjuk">Lihat daftar</small>
+    </button>
+    <div class="stat">
+        <b id="statSelesai">{{ $stat['selesai'] }}</b>
+        <span>Selesai hari ini</span>
+    </div>
 </div>
 
 <div class="isi">
     @include('tugas._alert')
     <div id="notifBaru" class="alert ok notif-baru" role="status" aria-live="polite" hidden></div>
+
+    <div id="panelStat" class="kartu panel-stat" role="region" aria-live="polite" hidden>
+        <div class="panel-stat-head">
+            <h3 id="panelStatJudul">Daftar</h3>
+            <button type="button" class="btn-tutup-stat" id="btnTutupStat" aria-label="Tutup panel">Tutup</button>
+        </div>
+        <div id="panelStatIsi" class="panel-stat-list"></div>
+    </div>
 
     <form class="cari" method="GET" action="{{ route('tugas.index') }}">
         <label for="q" class="sr">Cari tugas</label>
@@ -92,12 +111,20 @@
     var alurKeys = @json(array_keys(\App\Models\Monitoring::ALUR));
     var alurNama = @json(array_values(\App\Models\Monitoring::ALUR));
     var statusMap = @json($tahapAwal);
+    var daftarTerakhir = @json($tugasJson ?? []);
+    var filterAktif = null;
     var idBaru = new Set();
     var sedang = false, stop = false, terakhirCek = Date.now(), timerNotif = null;
 
     var elBelum = document.getElementById('statBelum');
     var elJalan = document.getElementById('statJalan');
     var elSelesai = document.getElementById('statSelesai');
+    var elBtnBelum = document.getElementById('btnStatBelum');
+    var elBtnJalan = document.getElementById('btnStatJalan');
+    var elPanelStat = document.getElementById('panelStat');
+    var elPanelJudul = document.getElementById('panelStatJudul');
+    var elPanelIsi = document.getElementById('panelStatIsi');
+    var elBtnTutup = document.getElementById('btnTutupStat');
     var elAktif = document.getElementById('wadahAktif');
     var elDaftar = document.getElementById('daftarTugas');
     var elJumlah = document.getElementById('jumlahDaftar');
@@ -280,12 +307,14 @@
                 }
             });
             statusMap = mapBaru;
+            daftarTerakhir = data.tugas;
 
             elBelum.textContent = data.stat.belum;
             elJalan.textContent = data.stat.jalan;
             elSelesai.textContent = data.stat.selesai;
             renderAktif(data.aktif);
             renderDaftar(data.tugas, data.aktif);
+            if (filterAktif) renderPanelStat(filterAktif);
 
             if (baruMasuk.length) {
                 tampilNotif('Tugas baru masuk: ' + baruMasuk.slice(0, 3).join(', ') + (baruMasuk.length > 3 ? ' (+' + (baruMasuk.length - 3) + ')' : ''));
@@ -298,6 +327,85 @@
             sedang = false;
         });
     }
+
+    function renderPanelStat(filter) {
+        if (!elPanelStat || !elPanelIsi || !elPanelJudul) return;
+        var items = daftarTerakhir.filter(function (t) {
+            return filter === 'belum' ? t.tahap === null : t.tahap !== null;
+        });
+
+        elPanelJudul.textContent = (filter === 'belum' ? 'Belum mulai' : 'Sedang dikerjakan') + ' (' + items.length + ')';
+        elPanelIsi.textContent = '';
+
+        if (!items.length) {
+            elPanelIsi.appendChild(buatEl('div', 'stat-kosong',
+                filter === 'belum'
+                    ? 'Tidak ada tugas yang belum dimulai.'
+                    : 'Belum ada tugas yang sedang dikerjakan.'));
+            return;
+        }
+
+        items.forEach(function (t) {
+            var row = buatEl('div', 'stat-item');
+            var teks = buatEl('div', 'teks');
+            var odp = buatEl('div', 'odp', t.odp_name || '-');
+            var chipCls = 'chip' + (t.tahap_alur ? ' ' + t.tahap_alur : '');
+            odp.appendChild(buatEl('span', chipCls, t.tahap ? String(t.tahap_alur).toUpperCase() : 'BELUM'));
+            teks.appendChild(odp);
+
+            var sub = t.wonum + ' · STO ' + (t.sto || '-');
+            if (t.customer_singkat) sub += ' · ' + t.customer_singkat;
+            teks.appendChild(buatEl('div', 'muted', sub));
+            row.appendChild(teks);
+
+            if (t.tahap === null) {
+                var f = buatEl('form');
+                f.method = 'POST';
+                f.action = t.url_mulai;
+                var tok = buatEl('input');
+                tok.type = 'hidden';
+                tok.name = '_token';
+                tok.value = csrf;
+                f.appendChild(tok);
+                var btn = buatEl('button', 'btn-k isi', 'Mulai');
+                btn.type = 'submit';
+                f.appendChild(btn);
+                row.appendChild(f);
+            } else {
+                var ljt = buatEl('a', 'btn-k isi', t.tahap === 'validasi' ? 'Status' : 'Lanjut');
+                ljt.href = t.url_lanjut;
+                row.appendChild(ljt);
+            }
+            elPanelIsi.appendChild(row);
+        });
+    }
+
+    function setFilterStat(filter) {
+        if (filter && filterAktif === filter) filter = null;
+        filterAktif = filter;
+        if (elBtnBelum) {
+            elBtnBelum.classList.toggle('dipilih', filter === 'belum');
+            elBtnBelum.setAttribute('aria-expanded', filter === 'belum' ? 'true' : 'false');
+        }
+        if (elBtnJalan) {
+            elBtnJalan.classList.toggle('dipilih', filter === 'jalan');
+            elBtnJalan.setAttribute('aria-expanded', filter === 'jalan' ? 'true' : 'false');
+        }
+        if (!elPanelStat) return;
+        if (!filter) {
+            elPanelStat.hidden = true;
+            return;
+        }
+        renderPanelStat(filter);
+        elPanelStat.hidden = false;
+    }
+
+    if (elBtnBelum) elBtnBelum.addEventListener('click', function () { setFilterStat('belum'); });
+    if (elBtnJalan) elBtnJalan.addEventListener('click', function () { setFilterStat('jalan'); });
+    if (elBtnTutup) elBtnTutup.addEventListener('click', function () { setFilterStat(null); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && filterAktif) setFilterStat(null);
+    });
 
     setInterval(periksa, INTERVAL);
     document.addEventListener('visibilitychange', function () {

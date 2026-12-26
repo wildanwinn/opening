@@ -443,7 +443,10 @@ html[data-tema] body.bg-login {
         url("../images/bglogin.png") center center / cover no-repeat fixed;
 }
 html[data-tema] .kartu-login {
-    background: #FFFFFF; --teks: #231819; --teks-mute: #655457; --border: #D4C8C5;
+    color-scheme: light;
+    background: #FFFFFF;
+    --bg-card: #FFFFFF; --bg-panel: #FFFFFF;
+    --teks: #231819; --teks-mute: #655457; --border: #D4C8C5; --primary: #C81E30;
     color: #231819; border: 1px solid rgba(255, 255, 255, .75);
     border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
 }
@@ -453,14 +456,29 @@ html[data-tema] .kartu-login h4 {
 }
 html[data-tema] .kartu-login .form-label { color: #231819; }
 html[data-tema] .kartu-login .text-muted { color: #655457 !important; }
-html[data-tema] .kartu-login .form-check-input { border: 1.5px solid #9E8E8B; }
-html[data-tema] .input-berikon input {
-    background: #FFFFFF; color: #231819;
-    border: 1px solid #C9BCBA; border-radius: var(--radius-md);
+html[data-tema] .kartu-login .form-check-input { border: 1.5px solid #9E8E8B; background-color: #FFFFFF; }
+html[data-tema] .input-berikon input,
+html[data-tema] .input-berikon input:active,
+html[data-tema] .input-berikon input:-webkit-autofill,
+html[data-tema] .input-berikon input:-webkit-autofill:hover {
+    background-color: #FFFFFF !important;
+    color: #231819 !important;
+    -webkit-text-fill-color: #231819 !important;
+    border: 1px solid #C9BCBA;
+    border-radius: var(--radius-md);
+    box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+    caret-color: #231819;
 }
 html[data-tema] .input-berikon input::placeholder { color: #6E5D5F; }
-html[data-tema] .input-berikon input:focus {
-    border-color: #C81E30; box-shadow: 0 0 0 3px rgba(200, 30, 48, .18);
+html[data-tema] .input-berikon input:focus,
+html[data-tema] .input-berikon input:-webkit-autofill:focus {
+    outline: none;
+    background-color: #FFFFFF !important;
+    color: #231819 !important;
+    -webkit-text-fill-color: #231819 !important;
+    border-color: #C81E30;
+    box-shadow: 0 0 0 1000px #FFFFFF inset, 0 0 0 3px rgba(200, 30, 48, .18) !important;
+    caret-color: #231819;
 }
 html[data-tema] .input-berikon input:focus ~ i.ikon-kiri,
 html[data-tema] .toggle-password:hover { color: #C81E30; }
