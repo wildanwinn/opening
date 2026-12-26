@@ -81,12 +81,12 @@ html {
     scrollbar-color: var(--border) transparent;
 }
 html[data-tema] body,
-html[data-tema] .btn,
 html[data-tema] .form-control,
 html[data-tema] .form-select {
     font-family: var(--font-sans);
     color: var(--teks);
 }
+html[data-tema] .btn { font-family: var(--font-sans); }
 html[data-tema] h1, html[data-tema] h2, html[data-tema] h3,
 html[data-tema] h4, html[data-tema] h5, html[data-tema] h6,
 html[data-tema] .modal-title {
@@ -239,10 +239,21 @@ html[data-tema] .warna-amber  { --c: var(--amber); color: var(--amber); }
 html[data-tema] .warna-merah  { --c: var(--bad); color: var(--bad); }
 html[data-tema] .warna-netral { --c: var(--teks-mute); color: var(--teks-mute); }
 
-/* Kartu angka */
-html[data-tema] .kartu-gelap { padding: 1.15rem 1.25rem; }
+/* Kartu angka (urutan DOM alami: ikon -> angka -> label -> sub-angka) */
+html[data-tema] .kartu-gelap {
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 1.15rem 1.25rem; height: 100%;
+    transition: border-color .16s ease;
+}
+html[data-tema] .kartu-gelap .kpi-ikon {
+    display: inline-grid; place-items: center; width: 36px; height: 36px;
+    border-radius: var(--radius-md); font-size: 1.05rem; margin-bottom: .65rem;
+    color: var(--c, var(--teks-mute));
+    background: color-mix(in srgb, var(--c, var(--teks-mute)) 12%, transparent);
+}
 html[data-tema] .kartu-gelap .label {
-    color: var(--teks-mute); font-size: .84rem; font-weight: 600; gap: .6rem;
+    color: var(--teks-mute); font-size: .82rem; font-weight: 600;
+    display: flex; align-items: center; gap: .5rem; margin-top: .15rem;
 }
 html[data-tema] .kartu-gelap .label i {
     display: inline-grid; place-items: center; width: 34px; height: 34px;
@@ -254,8 +265,8 @@ html[data-tema] .kartu-gelap .angka {
     letter-spacing: -0.03em; line-height: 1.1; color: var(--teks);
     font-variant-numeric: tabular-nums;
 }
-html[data-tema] .kartu-utama .angka { font-size: 2.35rem; }
-html[data-tema] .sub-angka { margin-top: .2rem; font-size: .78rem; color: var(--teks-mute); }
+html[data-tema] .kartu-utama .angka { font-size: 2.25rem; }
+html[data-tema] .sub-angka { margin-top: .25rem; font-size: .76rem; color: var(--teks-mute); font-weight: 500; }
 
 /* ---------- Banner sapaan ---------- */
 .banner-sapa {
@@ -342,6 +353,7 @@ html[data-tema] .badge-CANCLWORK { background: color-mix(in srgb, var(--teks-mut
 html[data-tema] .badge-STARTWORK { background: color-mix(in srgb, var(--info) 13%, transparent); color: var(--info); }
 html[data-tema] .badge-CONTWORK,
 html[data-tema] .badge-KENDALA   { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+html[data-tema] .badge-tsel      { background: color-mix(in srgb, var(--info) 13%, transparent); color: var(--info); }
 
 /* Tab bersama */
 html[data-tema] .tab-pill { display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -406,6 +418,9 @@ html[data-tema] .modal-content {
     background: var(--bg-card); border: 1px solid var(--border);
     border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
 }
+html[data-tema] .modal-header,
+html[data-tema] .modal-footer { border-color: var(--border); }
+html[data-tema="dark"] .btn-close { filter: invert(1); }
 html[data-tema] .pagination {
     --bs-pagination-active-bg: var(--primary);
     --bs-pagination-active-border-color: var(--primary);

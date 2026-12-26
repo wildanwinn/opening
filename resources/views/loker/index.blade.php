@@ -1,24 +1,12 @@
 @extends('layouts.app')
 @section('judul', 'Loker Helpdesk')
 
-@push('skrip')
-<style>
-    .tabel-data { width: 100%; border-collapse: collapse; }
-    .tabel-data th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--teks-mute); font-weight: 600; padding: .8rem 1rem; border-bottom: 1px solid var(--border); }
-    .tabel-data td { padding: .8rem 1rem; border-bottom: 1px solid var(--border-soft); font-size: .88rem; color: var(--teks) !important; }
-    .tabel-data tr:hover td { background: var(--bg-hover) !important; }
-    .form-control { background-color: var(--bg-card) !important; border-color: var(--border) !important; color: var(--teks) !important; }
-    .tab-loker a { padding: .45rem 1rem; border-radius: 20px; font-size: .85rem; text-decoration: none; color: var(--teks-mute); border: 1px solid var(--border); }
-    .tab-loker a.aktif { background: var(--primary); color: #fff; border-color: var(--primary); }
-</style>
-@endpush
-
 @section('konten')
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
-            <h5 class="mb-0 fw-bold" style="color: var(--teks);">Loker Helpdesk</h5>
-            <div class="tab-loker d-flex gap-2">
+            <h5 class="mb-0 fw-bold">Loker Helpdesk</h5>
+            <div class="tab-pill">
                 <a href="{{ route('loker.index') }}" class="{{ $tab === 'loker' ? 'aktif' : '' }}">Loker ({{ $jumlahLoker }})</a>
                 <a href="{{ route('loker.index', ['tab' => 'saya']) }}" class="{{ $tab === 'saya' ? 'aktif' : '' }}">Tugas Saya ({{ $jumlahSaya }})</a>
             </div>
@@ -42,10 +30,10 @@
                 <tbody>
                 @forelse($rows as $r)
                     <tr>
-                        <td style="font-family:monospace;">{{ $r->wonum }}</td>
-                        <td>{{ $r->scorderno ?? '-' }}</td>
+                        <td class="kode-mono">{{ $r->wonum }}</td>
+                        <td class="kode-mono">{{ $r->scorderno ?? '-' }}</td>
                         <td>{{ $r->sto ?? '-' }}</td>
-                        <td>{{ $r->odp_name ?? '-' }}</td>
+                        <td class="kode-mono">{{ $r->odp_name ?? '-' }}</td>
                         <td>{{ $r->customer_name ?? '-' }}</td>
                         <td>{{ $r->bima->status ?? $r->status ?? '-' }}</td>
                         @if($tab === 'saya')

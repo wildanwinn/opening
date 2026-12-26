@@ -3,14 +3,6 @@
 
 @push('skrip')
 <style>
-    .tabel-data { width: 100%; border-collapse: collapse; }
-    .tabel-data th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--teks-mute); font-weight: 600; padding: .8rem 1rem; border-bottom: 1px solid var(--border); }
-    .tabel-data td { padding: .8rem 1rem; border-bottom: 1px solid var(--border-soft); font-size: .88rem; color: var(--teks) !important; vertical-align: middle; }
-    .tabel-data tr:hover td { background: var(--bg-hover) !important; }
-    .form-control { background-color: var(--bg-card) !important; border-color: var(--border) !important; color: var(--teks) !important; }
-    .tab-validasi a { padding: .45rem 1rem; border-radius: 20px; font-size: .84rem; font-weight: 600; text-decoration: none; color: var(--teks-mute); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: .4rem; }
-    .tab-validasi a.aktif { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .tab-validasi a:hover:not(.aktif) { color: var(--teks); border-color: var(--primary); }
     .notif-val[hidden] { display: none; }
 </style>
 @endpush
@@ -20,10 +12,10 @@
     $isAdmin = auth()->user()->isAdmin();
 @endphp
 <div class="container-fluid px-0">
-    <div class="p-4 rounded-4 shadow-sm" style="background: var(--bg-card); border: 1px solid var(--border);">
+    <div class="panel-utama p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
-            <h5 class="mb-0 fw-bold" style="color: var(--teks);">Antrean Validasi</h5>
-            <div class="tab-validasi d-flex flex-wrap gap-2">
+            <h5 class="mb-0 fw-bold">Antrean Validasi</h5>
+            <div class="tab-pill">
                 <a href="{{ route('validasi.index', ['tab' => 'saya']) }}" class="{{ $tab === 'saya' ? 'aktif' : '' }}">
                     Siap Divalidasi (<span id="cntSaya">{{ $hitung['saya'] }}</span>)
                 </a>
@@ -84,9 +76,9 @@
                 <tbody>
                 @forelse($rows as $r)
                     <tr>
-                        <td style="font-family:monospace;">{{ $r->wonum }}</td>
+                        <td class="kode-mono">{{ $r->wonum }}</td>
                         <td>{{ $r->sto ?? '-' }}</td>
-                        <td>
+                        <td class="kode-mono">
                             {{ $r->odp_name ?? '-' }}
                             @if($r->kendala_jenis)
                                 <span class="badge text-bg-warning ms-1">{{ $r->kendala_jenis }}</span>
