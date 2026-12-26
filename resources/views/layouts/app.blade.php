@@ -265,9 +265,18 @@
                             <i class="bi bi-inboxes"></i> <span>Loker</span>
                         </a>
                     </li>
+                    @php
+                        $jmlValidasiNav = \App\Models\Monitoring::where('tahap', 'validasi')
+                            ->whereNotNull('kendala_dinyatakan_pada')
+                            ->when(! auth()->user()->isAdmin(), fn ($q) => $q->where(fn ($w) => $w
+                                ->where('diambil_oleh', auth()->id())
+                                ->orWhereNull('diambil_oleh')))
+                            ->count();
+                    @endphp
                     <li>
                         <a href="{{ route('validasi.index') }}" class="{{ request()->routeIs('validasi.*') ? 'active' : '' }}">
-                            <i class="bi bi-check2-square"></i> <span>Validasi</span>
+                            <i class="bi bi-check2-square"></i>
+                            <span>Validasi @if($jmlValidasiNav > 0)<b class="badge rounded-pill text-bg-danger ms-1">{{ $jmlValidasiNav }}</b>@endif</span>
                         </a>
                     </li>
                 @endif

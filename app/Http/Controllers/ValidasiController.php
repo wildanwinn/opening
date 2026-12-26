@@ -9,20 +9,119 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Validasi laporan teknisi. HD memeriksa order yang diambilnya sendiri dari Loker; admin boleh semua.
- * Setuju = order Selesai (COMPWORK). Tolak = kembali ke Pre teknisi dengan catatan.
+ * Validasi laporan teknisi.
+ * - Tab "saya": order siap validasi milik HD ini (Admin melihat semua).
+ * - Tab "belum_hd": order siap validasi yang belum punya HD (diambil_oleh NULL, mis. dikirim Admin / dari Excel).
+ *   HD bisa klik "Ambil & Periksa" untuk menguncinya secara atomik ke dirinya.
+ * - Tab "menunggu_kendala": order sudah dikirim dari Pre tapi teknisi belum menjawab "Ada kendala?".
  */
 class ValidasiController extends Controller
 {
-    public function index()
+    private function hitungAntrean($user): array
     {
-        $rows = Monitoring::query()
-            ->where('tahap', 'validasi')->whereNotNull('kendala_dinyatakan_pada')
-            ->when(! Auth::user()->isAdmin(), fn ($q) => $q->where('diambil_oleh', Auth::id()))
-            ->orderBy('statusdate')->orderBy('id')   // yang paling lama menunggu di atas
-            ->paginate(25);
+        $dasar = Monitoring::query()->where('tahap', 'validasi');
 
-        return view('validasi.index', compact('rows'));
+        $siapSaya = (clone $dasar)
+            ->whereNotNull('kendala_dinyatakan_pada')
+            ->when(! $user->isAdmin(), fn ($q) => $q->where('diambil_oleh', $user->id))
+            ->count();
+
+        $belumHd = (clone $dasar)
+            ->whereNotNull('kendala_dinyatakan_pada')
+            ->whereNull('diambil_oleh')
+            ->count();
+
+        $menungguKendala = (clone $dasar)
+            ->whereNull('kendala_dinyatakan_pada')
+            ->when(! $user->isAdmin(), fn ($q) => $q->where(fn ($w) => $w
+                ->where('diambil_oleh', $user->id)
+                ->orWhereNull('diambil_oleh')))
+            ->count();
+
+        return [
+            'saya'             => $siapSaya,
+            'belum_hd'         => $belumHd,
+            'menunggu_kendala' => $menungguKendala,
+            'total_antrean'    => $user->isAdmin() ? $siapSaya : ($siapSaya + $belumHd),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        $tab  = in_array($request->input('tab'), ['saya', 'belum_hd', 'menunggu_kendala'], true)
+            ? $request->input('tab')
+            : 'saya';
+
+        $q = Monitoring::query()->with('pengambil')->where('tahap', 'validasi');
+
+        if ($tab === 'belum_hd') {
+            $q->whereNotNull('kendala_dinyatakan_pada')->whereNull('diambil_oleh');
+        } elseif ($tab === 'menunggu_kendala') {
+            $q->whereNull('kendala_dinyatakan_pada')
+              ->when(! $user->isAdmin(), fn ($w) => $w->where(fn ($x) => $x
+                  ->where('diambil_oleh', $user->id)
+                  ->orWhereNull('diambil_oleh')));
+        } else {
+            $q->whereNotNull('kendala_dinyatakan_pada')
+              ->when(! $user->isAdmin(), fn ($w) => $w->where('diambil_oleh', $user->id));
+        }
+
+        if (filled($cari = trim((string) $request->input('cari')))) {
+            $q->where(fn ($w) => $w->where('wonum', 'like', "%{$cari}%")
+                ->orWhere('scorderno', 'like', "%{$cari}%")
+                ->orWhere('customer_name', 'like', "%{$cari}%")
+                ->orWhere('odp_name', 'like', "%{$cari}%")
+                ->orWhere('chief_name', 'like', "%{$cari}%"));
+        }
+
+        $rows = $q->orderByRaw('COALESCE(kendala_dinyatakan_pada, statusdate) ASC')
+            ->orderBy('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        $hitung = $this->hitungAntrean($user);
+
+        return view('validasi.index', compact('rows', 'tab', 'hitung'));
+    }
+
+    /** Endpoint ringan untuk polling jumlah antrean validasi. */
+    public function data()
+    {
+        return response()
+            ->json($this->hitungAntrean(Auth::user()))
+            ->header('Cache-Control', 'no-store');
+    }
+
+    /** HD mengambil order siap validasi yang belum punya pengambil (atomik, terkunci ke HD itu). */
+    public function ambil(Monitoring $monitoring)
+    {
+        $user = Auth::user();
+        if ($user->isAdmin()) {
+            return redirect()->route('validasi.show', $monitoring);
+        }
+
+        $sekarang    = now();
+        $patokan     = $monitoring->waktuOrderMasuk();
+        $responDetik = $patokan ? max(0, (int) round($patokan->diffInSeconds($sekarang, false))) : null;
+
+        $berhasil = Monitoring::whereKey($monitoring->getKey())
+            ->where('tahap', 'validasi')
+            ->whereNotNull('kendala_dinyatakan_pada')
+            ->whereNull('diambil_oleh')
+            ->update([
+                'diambil_oleh'        => $user->id,
+                'diambil_pada'        => $sekarang,
+                'respon_pickup_detik' => $monitoring->respon_pickup_detik ?? $responDetik,
+            ]);
+
+        if (! $berhasil) {
+            return redirect()->route('validasi.index', ['tab' => 'belum_hd'])
+                ->with('error', "Order {$monitoring->wonum} sudah diambil HD lain atau statusnya sudah berubah.");
+        }
+
+        return redirect()->route('validasi.show', $monitoring)
+            ->with('sukses', "Order {$monitoring->wonum} diambil untuk validasi Anda.");
     }
 
     public function show(Monitoring $monitoring)

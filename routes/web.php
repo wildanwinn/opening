@@ -63,6 +63,8 @@ Route::middleware('auth')->group(function () {
             ->name('monitoring.assign');
 
         Route::get('/validasi', [ValidasiController::class, 'index'])->name('validasi.index');
+        Route::get('/validasi/data', [ValidasiController::class, 'data'])->name('validasi.data');
+        Route::post('/validasi/{monitoring}/ambil', [ValidasiController::class, 'ambil'])->name('validasi.ambil');
         Route::get('/validasi/{monitoring}', [ValidasiController::class, 'show'])->name('validasi.show');
         Route::post('/validasi/{monitoring}/setujui', [ValidasiController::class, 'setujui'])->name('validasi.setujui');
         Route::post('/validasi/{monitoring}/tolak', [ValidasiController::class, 'tolak'])->name('validasi.tolak');

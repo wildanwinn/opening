@@ -145,6 +145,51 @@ class ValidasiTest extends TestCase
         $hd = $this->user('1', 'hd');
         $t = $this->user('2', 'teknisi');
         $m = $this->orderBelumNyatakan($hd);
-        $this->actingAs($t)->get("/tugas/{$m->id}/validasi")->assertOk()->assertSee('Ada kendala?')->assertSee('Kendala Jalur / Tarikan')->assertSee('CUACA');
+        $this->actingAs($t)->get("/tugas/{$m->id}/validasi")->assertOk()->assertSee('Ada kendala?')->assertSee('Kendala Jalur / Tarikan')->assertSee('CUACA')->assertSee('Belum masuk antrean HD');
+    }
+
+    public function test_order_validasi_tanpa_hd_tampil_di_tab_belum_hd_dan_bisa_diambil_atomik(): void
+    {
+        $hd1 = $this->user('1', 'hd');
+        $hd2 = $this->user('2', 'hd');
+        $admin = $this->user('3', 'admin');
+        $m = Monitoring::create([
+            'wonum'                   => 'WO-NO-HD',
+            'odp_name'                => 'ODP-X',
+            'chief_code'              => 'T01',
+            'chief_name'              => 'Dedi',
+            'tahap'                   => 'validasi',
+            'status'                  => 'CONTWORK',
+            'diambil_oleh'            => null,
+            'kendala_dinyatakan_pada' => now(),
+        ]);
+
+        // HD1 melihat peringatan di tab default dan melihat WO-NO-HD di tab belum_hd
+        $this->actingAs($hd1)->get('/validasi')->assertOk()->assertDontSee('WO-NO-HD')->assertSee('Lihat &amp; Ambil', false);
+        $this->actingAs($hd1)->get('/validasi?tab=belum_hd')->assertOk()->assertSee('WO-NO-HD')->assertSee('Ambil &amp; Periksa', false);
+        $this->actingAs($hd1)->getJson('/validasi/data')->assertOk()->assertJson(['saya' => 0, 'belum_hd' => 1, 'menunggu_kendala' => 0, 'total_antrean' => 1]);
+
+        // Admin tetap melihat semua di tab default
+        $this->actingAs($admin)->get('/validasi')->assertOk()->assertSee('WO-NO-HD');
+
+        // HD1 mengambil secara atomik -> terkunci ke HD1
+        $this->actingAs($hd1)->post("/validasi/{$m->id}/ambil")->assertRedirect("/validasi/{$m->id}");
+        $this->assertSame($hd1->id, (int) $m->fresh()->diambil_oleh);
+        $this->assertNotNull($m->fresh()->diambil_pada);
+
+        // HD2 tidak bisa mengambil atau membuka order yang sudah dikunci HD1
+        $this->actingAs($hd2)->post("/validasi/{$m->id}/ambil")->assertRedirect('/validasi?tab=belum_hd')->assertSessionHas('error');
+        $this->actingAs($hd2)->get("/validasi/{$m->id}")->assertForbidden();
+        $this->actingAs($hd1)->get('/validasi')->assertOk()->assertSee('WO-NO-HD');
+    }
+
+    public function test_order_belum_jawab_kendala_terlihat_di_tab_menunggu_teknisi(): void
+    {
+        $hd = $this->user('1', 'hd');
+        $this->orderBelumNyatakan($hd);
+
+        $this->actingAs($hd)->get('/validasi')->assertOk()->assertDontSee('WO-K');
+        $this->actingAs($hd)->get('/validasi?tab=menunggu_kendala')->assertOk()->assertSee('WO-K')->assertSee('Belum jawab kendala');
+        $this->actingAs($hd)->getJson('/validasi/data')->assertOk()->assertJson(['saya' => 0, 'belum_hd' => 0, 'menunggu_kendala' => 1, 'total_antrean' => 0]);
     }
 }
